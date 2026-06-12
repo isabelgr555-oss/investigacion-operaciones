@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Programación Separable</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#080808;
+    color:white;
+}
+
+header{
+    background:linear-gradient(135deg,#000,#3b2414,#0033a0);
+    padding:30px;
+    text-align:center;
+}
+
+.container{
+    width:90%;
+    max-width:1150px;
+    margin:30px auto;
+    background:#151515;
+    padding:25px;
+    border-radius:15px;
+    box-shadow:0 0 20px rgba(0,51,160,.45);
+}
+
+h2{
+    border-left:5px solid #8b5a2b;
+    padding-left:10px;
+}
+
+label{
+    display:block;
+    margin-top:12px;
+    color:#e6d3c0;
+    font-weight:bold;
+}
+
+input,select{
+    width:100%;
+    padding:10px;
+    margin-top:5px;
+    border-radius:8px;
+    border:1px solid #8b5a2b;
+    background:#222;
+    color:white;
+    box-sizing:border-box;
+}
+
+button{
+    margin-top:20px;
+    padding:13px 25px;
+    background:#0033a0;
+    color:white;
+    border:none;
+    border-radius:8px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#001f66;
+}
+
+.box{
+    background:#1f1f1f;
+    padding:18px;
+    margin-top:20px;
+    border-radius:12px;
+    border:1px solid #8b5a2b;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+}
+
+.result{
+    background:#071b4d;
+    padding:20px;
+    border-radius:12px;
+    margin-top:25px;
+    border:2px solid #4f7cff;
+}
+
+.step{
+    background:#111;
+    border-left:5px solid #8b5a2b;
+    padding:15px;
+    margin-top:15px;
+    border-radius:8px;
+}
+
+.optimo{
+    background:#3b2414;
+    border:3px solid #4f7cff;
+    padding:20px;
+    margin-top:20px;
+    border-radius:12px;
+    font-size:20px;
+}
+
+.error{
+    background:#4d0707;
+    padding:15px;
+    border-radius:10px;
+    border:2px solid #ff5555;
+    margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Programación Separable</h1>
+    <p>Resolución numérica con restricciones separables</p>
+</header>
+
+<div class="container">
+
+<h2>Datos del problema</h2>
+
+<label>Tipo de problema</label>
+<select id="tipo">
+    <option value="max">Maximizar</option>
+    <option value="min">Minimizar</option>
+</select>
+
+<label>Valor del parámetro n</label>
+<input type="number" id="parametroN" value="2" step="any">
+
+<label>Número de variables</label>
+<input type="number" id="numVariables" min="1" max="4" value="2">
+
+<label>Número de restricciones</label>
+<input type="number" id="numRestricciones" min="0" max="6" value="1">
+
+<label>Precisión</label>
+<input type="number" id="precision" min="0.1" step="0.1" value="0.5">
+
+<button onclick="generarFormulario()">Generar modelo</button>
+
+<div id="formulario"></div>
+<div id="resultado"></div>
+
+</div>
+
+<script>
+function generarFormulario(){
+    const nVar = Number(document.getElementById("numVariables").value);
+    const nRest = Number(document.getElementById("numRestricciones").value);
+
+    let html = "";
+
+    html += `
+    <div class="box">
+        <h2>Función objetivo separable</h2>
+        <p>Ejemplo: n*x - x^n</p>
+        <div class="grid">
+    `;
+
+    for(let i=1;i<=nVar;i++){
+        html += `
+        <div>
+            <label>f${i}(x${i})</label>
+            <input id="f_${i}" placeholder="Ejemplo: n*x - x^n">
+        </div>`;
+    }
+
+    html += `</div></div>`;
+
+    html += `
+    <div class="box">
+        <h2>Límites de variables</h2>
+        <div class="grid">
+    `;
+
+    for(let i=1;i<=nVar;i++){
+        html += `
+        <div>
+            <label>Mínimo de x${i}</label>
+            <input type="number" id="min_${i}" value="0" step="any">
+        </div>
+
+        <div>
+            <label>Máximo de x${i}</label>
+            <input type="number" id="max_${i}" value="10" step="any">
+        </div>`;
+    }
+
+    html += `</div></div>`;
+
+    html += `
+    <div class="box">
+        <h2>Puntos de quiebre opcionales</h2>
+        <p>Ejemplo: 0,2,4,6,8. Si no los necesitas, déjalos vacíos.</p>
+        <div class="grid">
+    `;
+
+    for(let i=1;i<=nVar;i++){
+        html += `
+        <div>
+            <label>Puntos de quiebre para x${i}</label>
+            <input id="break_${i}" placeholder="Opcional">
+        </div>`;
+    }
+
+    html += `</div></div>`;
+
+    html += `
+    <div class="box">
+        <h2>Restricciones separables</h2>
+    `;
+
+    for(let r=1;r<=nRest;r++){
+        html += `
+        <div class="box">
+            <h3>Restricción ${r}</h3>
+            <p>Forma: g1(x1)+g2(x2)+...+gn(xn) signo b</p>
+            <div class="grid">
+        `;
+
+        for(let i=1;i<=nVar;i++){
+            html += `
+            <div>
+                <label>g${r}${i}(x${i})</label>
+                <input id="g_${r}_${i}" placeholder="Ejemplo: x, 2*x, x^2">
+            </div>`;
+        }
+
+        html += `
+            <div>
+                <label>Signo</label>
+                <select id="signo_${r}">
+                    <option value="<=">&lt;=</option>
+                    <option value=">=">&gt;=</option>
+                    <option value="<">&lt;</option>
+                    <option value=">">&gt;</option>
+                    <option value="=">=</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Lado derecho b</label>
+                <input type="number" id="b_${r}" value="10" step="any">
+            </div>
+
+            </div>
+        </div>`;
+    }
+
+    html += `
+    </div>
+    <button onclick="resolver()">Resolver</button>
+    `;
+
+    document.getElementById("formulario").innerHTML = html;
+    document.getElementById("resultado").innerHTML = "";
+}
+
+function convertirFuncion(expr){
+    if(!expr || expr.trim()==="") return "0";
+
+    expr = expr.toLowerCase();
+    expr = expr.replace(/\s+/g,"");
+    expr = expr.replace(/x[0-9]+/g,"x");
+    expr = expr.replace(/\^/g,"**");
+
+    expr = expr.replace(/(\d)(x)/g,"$1*$2");
+    expr = expr.replace(/(\d)(n)/g,"$1*$2");
+    expr = expr.replace(/(x)(n)/g,"$1*$2");
+    expr = expr.replace(/(n)(x)/g,"$1*$2");
+    expr = expr.replace(/(\d)\(/g,"$1*(");
+    expr = expr.replace(/\)(x)/g,")*x");
+    expr = expr.replace(/\)(n)/g,")*n");
+    expr = expr.replace(/x\(/g,"x*(");
+    expr = expr.replace(/n\(/g,"n*(");
+
+    expr = expr.replace(/sqrt/g,"Math.sqrt");
+    expr = expr.replace(/log/g,"Math.log");
+    expr = expr.replace(/sin/g,"Math.sin");
+    expr = expr.replace(/cos/g,"Math.cos");
+    expr = expr.replace(/tan/g,"Math.tan");
+    expr = expr.replace(/abs/g,"Math.abs");
+    expr = expr.replace(/exp/g,"Math.exp");
+
+    return expr;
+}
+
+function evaluar(expr,x,n){
+    try{
+        let f = convertirFuncion(expr);
+        let valor = Function("x","n","return " + f)(x,n);
+
+        if(Number.isNaN(valor) || !Number.isFinite(valor)){
+            return NaN;
+        }
+
+        return valor;
+    }catch{
+        return NaN;
+    }
+}
+
+function cumpleRestriccion(valor,signo,b){
+    const eps = 1e-9;
+
+    if(signo === "<=") return valor <= b + eps;
+    if(signo === ">=") return valor >= b - eps;
+    if(signo === "<") return valor < b;
+    if(signo === ">") return valor > b;
+    if(signo === "=") return Math.abs(valor-b) <= eps;
+
+    return false;
+}
+
+function generarValores(min,max,precision,puntos){
+    let valores = [];
+
+    for(let x=min; x<=max+1e-9; x+=precision){
+        valores.push(Number(x.toFixed(8)));
+    }
+
+    puntos.forEach(p=>{
+        if(!isNaN(p) && p>=min && p<=max){
+            valores.push(Number(p.toFixed(8)));
+        }
+    });
+
+    valores = [...new Set(valores)];
+    valores.sort((a,b)=>a-b);
+
+    return valores;
+}
+
+function mostrarError(texto){
+    document.getElementById("resultado").innerHTML = `
+    <div class="error">
+        <b>Error:</b> ${texto}
+    </div>`;
+}
+
+function resolver(){
+    const tipo = document.getElementById("tipo").value;
+    const parametroN = Number(document.getElementById("parametroN").value);
+    const nVar = Number(document.getElementById("numVariables").value);
+    const nRest = Number(document.getElementById("numRestricciones").value);
+    const precision = Number(document.getElementById("precision").value);
+
+    let funciones = [];
+    let dominios = [];
+    let restricciones = [];
+
+    for(let i=1;i<=nVar;i++){
+        funciones.push(document.getElementById(`f_${i}`).value);
+
+        let min = Number(document.getElementById(`min_${i}`).value);
+        let max = Number(document.getElementById(`max_${i}`).value);
+
+        if(min > max){
+            mostrarError(`El mínimo de x${i} no puede ser mayor que el máximo.`);
+            return;
+        }
+
+        let textoPuntos = document.getElementById(`break_${i}`).value.trim();
+
+        let puntos = textoPuntos === ""
+        ? []
+        : textoPuntos.split(",").map(v=>Number(v.trim())).filter(v=>!isNaN(v));
+
+        dominios.push(generarValores(min,max,precision,puntos));
+    }
+
+    for(let r=1;r<=nRest;r++){
+        let partes = [];
+
+        for(let i=1;i<=nVar;i++){
+            partes.push(document.getElementById(`g_${r}_${i}`).value);
+        }
+
+        restricciones.push({
+            partes:partes,
+            signo:document.getElementById(`signo_${r}`).value,
+            b:Number(document.getElementById(`b_${r}`).value)
+        });
+    }
+
+    let totalCombinaciones = dominios.reduce((acc,arr)=>acc*arr.length,1);
+
+    if(totalCombinaciones > 300000){
+        mostrarError("Hay demasiadas combinaciones. Aumenta la precisión, por ejemplo 1 o 0.5, o reduce los límites de las variables.");
+        return;
+    }
+
+    let mejor = null;
+    let factibles = 0;
+    let totalRevisadas = 0;
+
+    function buscar(nivel,vector){
+        if(nivel === nVar){
+            totalRevisadas++;
+
+            let valoresRestricciones = [];
+
+            for(let r=0;r<nRest;r++){
+                let suma = 0;
+
+                for(let i=0;i<nVar;i++){
+                    let val = evaluar(restricciones[r].partes[i],vector[i],parametroN);
+
+                    if(isNaN(val)){
+                        mostrarError("Hay un error en una función de restricción. Usa ejemplos como x, 2*x, x^2, n*x.");
+                        throw new Error("Error restricción");
+                    }
+
+                    suma += val;
+                }
+
+                valoresRestricciones.push(suma);
+
+                if(!cumpleRestriccion(suma,restricciones[r].signo,restricciones[r].b)){
+                    return;
+                }
+            }
+
+            let z = 0;
+
+            for(let i=0;i<nVar;i++){
+                let val = evaluar(funciones[i],vector[i],parametroN);
+
+                if(isNaN(val)){
+                    mostrarError("Hay un error en la función objetivo. Usa ejemplos como n*x - x^n.");
+                    throw new Error("Error objetivo");
+                }
+
+                z += val;
+            }
+
+            factibles++;
+
+            if(mejor === null){
+                mejor = {
+                    vector:[...vector],
+                    z:z,
+                    restricciones:valoresRestricciones
+                };
+            }else{
+                if(tipo==="max" && z > mejor.z){
+                    mejor = {
+                        vector:[...vector],
+                        z:z,
+                        restricciones:valoresRestricciones
+                    };
+                }
+
+                if(tipo==="min" && z < mejor.z){
+                    mejor = {
+                        vector:[...vector],
+                        z:z,
+                        restricciones:valoresRestricciones
+                    };
+                }
+            }
+
+            return;
+        }
+
+        for(let valor of dominios[nivel]){
+            vector.push(valor);
+            buscar(nivel+1,vector);
+            vector.pop();
+        }
+    }
+
+    try{
+        buscar(0,[]);
+    }catch{
+        return;
+    }
+
+    mostrarResultado(mejor,factibles,totalRevisadas,tipo,funciones,restricciones,precision,parametroN);
+}
+
+function mostrarResultado(mejor,factibles,total,tipo,funciones,restricciones,precision,parametroN){
+    if(mejor === null){
+        mostrarError("No se encontró solución factible. Revisa restricciones, límites o precisión.");
+        return;
+    }
+
+    let html = `
+    <div class="result">
+        <h2>Procedimiento</h2>
+
+        <div class="step">
+            <h3>Paso 1: Identificación del problema</h3>
+            <p>El problema es de <b>${tipo==="max" ? "maximización" : "minimización"}</b>.</p>
+            <p>Parámetro n utilizado: <b>${parametroN}</b></p>
+        </div>
+
+        <div class="step">
+            <h3>Paso 2: Función separable</h3>
+            <p>La función objetivo se separa como:</p>
+            <p><b>Z = ${funciones.map((f,i)=>`f${i+1}(x${i+1})`).join(" + ")}</b></p>
+        </div>
+
+        <div class="step">
+            <h3>Paso 3: Funciones individuales</h3>
+    `;
+
+    funciones.forEach((f,i)=>{
+        html += `<p>f${i+1}(x${i+1}) = ${f || "0"}</p>`;
+    });
+
+    html += `
+        </div>
+
+        <div class="step">
+            <h3>Paso 4: Aproximación numérica</h3>
+            <p>Precisión utilizada: <b>${precision}</b></p>
+            <p>Total de combinaciones revisadas: <b>${total}</b></p>
+            <p>Soluciones factibles encontradas: <b>${factibles}</b></p>
+        </div>
+
+        <div class="step">
+            <h3>Paso 5: Restricciones evaluadas</h3>
+    `;
+
+    restricciones.forEach((r,i)=>{
+        html += `
+        <p>
+            Restricción ${i+1}: 
+            <b>${mejor.restricciones[i].toFixed(6)}</b> 
+            ${r.signo} ${r.b}
+        </p>`;
+    });
+
+    html += `
+        </div>
+
+        <div class="optimo">
+            <h2>Resultado numérico óptimo</h2>
+    `;
+
+    mejor.vector.forEach((x,i)=>{
+        html += `<p><b>x${i+1} = ${x}</b></p>`;
+    });
+
+    html += `
+            <p><b>Z óptima = ${mejor.z.toFixed(8)}</b></p>
+        </div>
+
+        <div class="step">
+            <h3>Interpretación final</h3>
+            <p>La solución mostrada es la mejor solución numérica encontrada dentro de los límites dados y cumpliendo todas las restricciones.</p>
+            <p>Para mayor exactitud, usa una precisión más pequeña, pero evita valores demasiado bajos si tienes muchas variables.</p>
+        </div>
+    </div>
+    `;
+
+    document.getElementById("resultado").innerHTML = html;
+}
+</script>
+
+</body>
+</html>

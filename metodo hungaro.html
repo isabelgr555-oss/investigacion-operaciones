@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Método Húngaro</title>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #111, #2b211b, #10202f);
+        color: #f4f1ed;
+    }
+
+    header {
+        text-align: center;
+        padding: 30px;
+        background: rgba(0,0,0,0.45);
+        border-bottom: 2px solid #8b6f47;
+    }
+
+    h1 {
+        color: #d6b98c;
+        margin-bottom: 5px;
+    }
+
+    .container {
+        width: 92%;
+        max-width: 1200px;
+        margin: 30px auto;
+    }
+
+    .card {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(214,185,140,0.35);
+        border-radius: 18px;
+        padding: 25px;
+        margin-bottom: 25px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+
+    label {
+        display: block;
+        margin-top: 12px;
+        color: #d6b98c;
+        font-weight: bold;
+    }
+
+    input, select, button {
+        padding: 10px;
+        border-radius: 10px;
+        border: none;
+        margin: 6px;
+        font-size: 15px;
+    }
+
+    input, select {
+        background: #f4f1ed;
+        color: #111;
+    }
+
+    button {
+        background: #1e4e72;
+        color: white;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: #2f6d9c;
+        transform: scale(1.03);
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 18px;
+        background: #f4f1ed;
+        color: #111;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    th {
+        background: #1e4e72;
+        color: white;
+        padding: 10px;
+    }
+
+    td {
+        border: 1px solid #c7b89e;
+        padding: 8px;
+        text-align: center;
+    }
+
+    td input {
+        width: 75px;
+        text-align: center;
+    }
+
+    .step {
+        background: rgba(0,0,0,0.35);
+        border-left: 5px solid #d6b98c;
+        padding: 15px;
+        margin-top: 18px;
+        border-radius: 12px;
+    }
+
+    .assignment {
+        background: rgba(30,78,114,0.35);
+        border: 1px solid #6ea0c4;
+        padding: 15px;
+        border-radius: 12px;
+        margin-top: 15px;
+    }
+
+    .z {
+        font-size: 22px;
+        color: #d6b98c;
+        font-weight: bold;
+    }
+
+    .fake {
+        color: #8b0000;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Método Húngaro</h1>
+    <p>Asignación óptima para costos, tiempos, distancias o beneficios</p>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Datos del problema</h2>
+
+        <label>Tipo de problema:</label>
+        <select id="tipo">
+            <option value="min">Minimización</option>
+            <option value="max">Maximización</option>
+        </select>
+
+        <label>Número de agentes:</label>
+        <input type="number" id="filas" min="1" value="3">
+
+        <label>Número de tareas:</label>
+        <input type="number" id="columnas" min="1" value="3">
+
+        <button onclick="crearMatriz()">Construir matriz</button>
+    </div>
+
+    <div class="card" id="matrizCard" style="display:none;">
+        <h2>Matriz original</h2>
+        <p>Filas = agentes. Columnas = tareas.</p>
+        <div id="matrizInput"></div>
+        <button onclick="resolverHungaro()">Resolver por Método Húngaro</button>
+    </div>
+
+    <div class="card" id="resultadoCard" style="display:none;">
+        <h2>Procedimiento paso a paso</h2>
+        <div id="resultados"></div>
+    </div>
+
+</div>
+
+<script>
+function crearMatriz() {
+    const filas = parseInt(document.getElementById("filas").value);
+    const columnas = parseInt(document.getElementById("columnas").value);
+
+    let html = "<table><tr><th>Agente / Tarea</th>";
+
+    for (let j = 0; j < columnas; j++) {
+        html += `<th>Tarea ${j + 1}</th>`;
+    }
+
+    html += "</tr>";
+
+    for (let i = 0; i < filas; i++) {
+        html += `<tr><th>Agente ${i + 1}</th>`;
+        for (let j = 0; j < columnas; j++) {
+            html += `<td><input type="number" id="c_${i}_${j}" value="0"></td>`;
+        }
+        html += "</tr>";
+    }
+
+    html += "</table>";
+
+    document.getElementById("matrizInput").innerHTML = html;
+    document.getElementById("matrizCard").style.display = "block";
+    document.getElementById("resultadoCard").style.display = "none";
+}
+
+function copiarMatriz(m) {
+    return m.map(fila => [...fila]);
+}
+
+function mostrarMatriz(titulo, matriz, filasOriginales, columnasOriginales) {
+    let html = `<div class="step"><h3>${titulo}</h3><table><tr><th></th>`;
+
+    for (let j = 0; j < matriz.length; j++) {
+        html += `<th>${j < columnasOriginales ? "Tarea " + (j + 1) : "<span class='fake'>Ficticia</span>"}</th>`;
+    }
+
+    html += "</tr>";
+
+    for (let i = 0; i < matriz.length; i++) {
+        html += `<tr><th>${i < filasOriginales ? "Agente " + (i + 1) : "<span class='fake'>Ficticio</span>"}</th>`;
+        for (let j = 0; j < matriz.length; j++) {
+            html += `<td>${matriz[i][j]}</td>`;
+        }
+        html += "</tr>";
+    }
+
+    html += "</table></div>";
+    return html;
+}
+
+function reducirFilas(matriz) {
+    let m = copiarMatriz(matriz);
+    let pasos = [];
+
+    for (let i = 0; i < m.length; i++) {
+        let menor = Math.min(...m[i]);
+        pasos.push(`Fila ${i + 1}: menor valor = ${menor}`);
+        for (let j = 0; j < m.length; j++) {
+            m[i][j] -= menor;
+        }
+    }
+
+    return { matriz: m, pasos };
+}
+
+function reducirColumnas(matriz) {
+    let m = copiarMatriz(matriz);
+    let pasos = [];
+
+    for (let j = 0; j < m.length; j++) {
+        let columna = m.map(f => f[j]);
+        let menor = Math.min(...columna);
+        pasos.push(`Columna ${j + 1}: menor valor = ${menor}`);
+        for (let i = 0; i < m.length; i++) {
+            m[i][j] -= menor;
+        }
+    }
+
+    return { matriz: m, pasos };
+}
+
+function maxBipartiteMatching(matriz) {
+    const n = matriz.length;
+    let matchCol = Array(n).fill(-1);
+
+    function dfs(i, visto) {
+        for (let j = 0; j < n; j++) {
+            if (matriz[i][j] === 0 && !visto[j]) {
+                visto[j] = true;
+                if (matchCol[j] === -1 || dfs(matchCol[j], visto)) {
+                    matchCol[j] = i;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    let count = 0;
+    for (let i = 0; i < n; i++) {
+        let visto = Array(n).fill(false);
+        if (dfs(i, visto)) count++;
+    }
+
+    let asignacion = [];
+    for (let j = 0; j < n; j++) {
+        if (matchCol[j] !== -1) {
+            asignacion.push([matchCol[j], j]);
+        }
+    }
+
+    return { count, asignacion };
+}
+
+function obtenerLineasMinimas(matriz, asignacion) {
+    const n = matriz.length;
+
+    let filaAsignada = Array(n).fill(false);
+    let colAsignada = Array(n).fill(false);
+
+    asignacion.forEach(([i, j]) => {
+        filaAsignada[i] = true;
+        colAsignada[j] = true;
+    });
+
+    let filasMarcadas = Array(n).fill(false);
+    let colsMarcadas = Array(n).fill(false);
+
+    for (let i = 0; i < n; i++) {
+        if (!filaAsignada[i]) filasMarcadas[i] = true;
+    }
+
+    let cambio = true;
+    while (cambio) {
+        cambio = false;
+
+        for (let i = 0; i < n; i++) {
+            if (filasMarcadas[i]) {
+                for (let j = 0; j < n; j++) {
+                    if (matriz[i][j] === 0 && !colsMarcadas[j]) {
+                        colsMarcadas[j] = true;
+                        cambio = true;
+                    }
+                }
+            }
+        }
+
+        for (let [i, j] of asignacion) {
+            if (colsMarcadas[j] && !filasMarcadas[i]) {
+                filasMarcadas[i] = true;
+                cambio = true;
+            }
+        }
+    }
+
+    let filasCubiertas = [];
+    let colsCubiertas = [];
+
+    for (let i = 0; i < n; i++) {
+        if (!filasMarcadas[i]) filasCubiertas.push(i);
+    }
+
+    for (let j = 0; j < n; j++) {
+        if (colsMarcadas[j]) colsCubiertas.push(j);
+    }
+
+    return { filasCubiertas, colsCubiertas };
+}
+
+function ajustarMatriz(matriz, filasCubiertas, colsCubiertas) {
+    let n = matriz.length;
+    let m = copiarMatriz(matriz);
+    let minNoCubierto = Infinity;
+
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+            let cubierto = filasCubiertas.includes(i) || colsCubiertas.includes(j);
+            if (!cubierto && m[i][j] < minNoCubierto) {
+                minNoCubierto = m[i][j];
+            }
+        }
+    }
+
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+            let filaCubierta = filasCubiertas.includes(i);
+            let colCubierta = colsCubiertas.includes(j);
+
+            if (!filaCubierta && !colCubierta) {
+                m[i][j] -= minNoCubierto;
+            } else if (filaCubierta && colCubierta) {
+                m[i][j] += minNoCubierto;
+            }
+        }
+    }
+
+    return { matriz: m, valor: minNoCubierto };
+}
+
+function resolverHungaro() {
+    const tipo = document.getElementById("tipo").value;
+    const filas = parseInt(document.getElementById("filas").value);
+    const columnas = parseInt(document.getElementById("columnas").value);
+
+    let original = [];
+
+    for (let i = 0; i < filas; i++) {
+        original[i] = [];
+        for (let j = 0; j < columnas; j++) {
+            original[i][j] = Number(document.getElementById(`c_${i}_${j}`).value);
+        }
+    }
+
+    let n = Math.max(filas, columnas);
+    let matriz = [];
+
+    for (let i = 0; i < n; i++) {
+        matriz[i] = [];
+        for (let j = 0; j < n; j++) {
+            if (i < filas && j < columnas) {
+                matriz[i][j] = original[i][j];
+            } else {
+                matriz[i][j] = 0;
+            }
+        }
+    }
+
+    let matrizTrabajo = copiarMatriz(matriz);
+    let html = "";
+
+    html += mostrarMatriz("1. Matriz de costo original", matrizTrabajo, filas, columnas);
+
+    if (filas !== columnas) {
+        html += `<div class="step">
+            <h3>Matriz no cuadrada</h3>
+            <p>Como la matriz no era cuadrada, se agregaron filas o columnas ficticias con costo cero hasta formar una matriz ${n} x ${n}.</p>
+        </div>`;
+    }
+
+    if (tipo === "max") {
+        let maxValor = Math.max(...matrizTrabajo.flat());
+        matrizTrabajo = matrizTrabajo.map(fila => fila.map(v => maxValor - v));
+
+        html += `<div class="step">
+            <h3>Transformación para maximización</h3>
+            <p>Como el problema es de maximización, se transformó a minimización usando:</p>
+            <p><b>Nuevo costo = valor máximo - valor original</b></p>
+            <p>Valor máximo encontrado: <b>${maxValor}</b></p>
+        </div>`;
+
+        html += mostrarMatriz("Matriz transformada", matrizTrabajo, filas, columnas);
+    }
+
+    let reduccionFila = reducirFilas(matrizTrabajo);
+    matrizTrabajo = reduccionFila.matriz;
+
+    html += `<div class="step"><h3>2. Reducción de filas</h3><p>${reduccionFila.pasos.join("<br>")}</p></div>`;
+    html += mostrarMatriz("Matriz después de reducir filas", matrizTrabajo, filas, columnas);
+
+    let reduccionColumna = reducirColumnas(matrizTrabajo);
+    matrizTrabajo = reduccionColumna.matriz;
+
+    html += `<div class="step"><h3>3. Reducción de columnas</h3><p>${reduccionColumna.pasos.join("<br>")}</p></div>`;
+    html += mostrarMatriz("Matriz después de reducir columnas", matrizTrabajo, filas, columnas);
+
+    let iteracion = 1;
+    let asignacionFinal;
+
+    while (true) {
+        let matching = maxBipartiteMatching(matrizTrabajo);
+        let lineas = obtenerLineasMinimas(matrizTrabajo, matching.asignacion);
+        let totalLineas = lineas.filasCubiertas.length + lineas.colsCubiertas.length;
+
+        html += `<div class="step">
+            <h3>4. Cubrir ceros - Iteración ${iteracion}</h3>
+            <p>Número mínimo de líneas necesarias: <b>${totalLineas}</b></p>
+            <p>Tamaño de la matriz: <b>${n}</b></p>
+            <p>Filas cubiertas: ${lineas.filasCubiertas.map(x => x + 1).join(", ") || "ninguna"}</p>
+            <p>Columnas cubiertas: ${lineas.colsCubiertas.map(x => x + 1).join(", ") || "ninguna"}</p>
+        </div>`;
+
+        if (totalLineas === n) {
+            html += `<div class="step">
+                <h3>Solución óptima encontrada</h3>
+                <p>Como el número de líneas es igual a N, ya se puede realizar la asignación.</p>
+            </div>`;
+            asignacionFinal = matching.asignacion;
+            break;
+        } else {
+            let ajuste = ajustarMatriz(matrizTrabajo, lineas.filasCubiertas, lineas.colsCubiertas);
+            matrizTrabajo = ajuste.matriz;
+
+            html += `<div class="step">
+                <h3>5. Ajuste de matriz</h3>
+                <p>Menor valor no cubierto: <b>${ajuste.valor}</b></p>
+                <p>Se resta este valor a los elementos no cubiertos y se suma a las intersecciones de dos líneas.</p>
+            </div>`;
+
+            html += mostrarMatriz(`Matriz ajustada - Iteración ${iteracion}`, matrizTrabajo, filas, columnas);
+        }
+
+        iteracion++;
+        if (iteracion > 50) break;
+    }
+
+    asignacionFinal = asignacionFinal
+        .filter(([i, j]) => i < filas && j < columnas)
+        .sort((a, b) => a[0] - b[0]);
+
+    let z = 0;
+    let detalleZ = [];
+
+    html += `<div class="assignment">
+        <h3>6. Asignación final</h3>`;
+
+    asignacionFinal.forEach(([i, j]) => {
+        let costo = original[i][j];
+        z += costo;
+        detalleZ.push(costo);
+        html += `<p>Agente ${i + 1} → Tarea ${j + 1} | Valor original = <b>${costo}</b></p>`;
+    });
+
+    html += `</div>`;
+
+    html += `<div class="step">
+        <h3>7. Cálculo de la función objetivo Z</h3>
+        <p>Se toman los valores de la matriz original según la asignación obtenida:</p>
+        <p class="z">Z = ${detalleZ.join(" + ")} = ${z}</p>
+        <p><b>${tipo === "min" ? "Costo mínimo total" : "Beneficio máximo total"} = ${z}</b></p>
+    </div>`;
+
+    document.getElementById("resultados").innerHTML = html;
+    document.getElementById("resultadoCard").style.display = "block";
+}
+</script>
+
+</body>
+</html>
