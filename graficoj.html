@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Método Gráfico - Investigación de Operaciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0b0b0d 0%, #261b15 50%, #0d2342 100%); /* Negro, Café Oscuro, Azul Rey Profundo */
+      --card-bg: rgba(20, 18, 17, 0.7); /* Fondo oscuro semi-transparente para eliminar el blanco */
+      --text-main: #f4f2f0; /* Texto claro para contraste */
+      --text-muted: #a39e99; /* Gris café claro */
+      --accent-blue: #1b4d8f; /* Azul Rey */
+      --accent-blue-hover: #123462;
+      --accent-brown: #3a2a20; /* Café Oscuro */
+      --accent-red: #ef4444; /* Rojo vibrante para el óptimo */
+      --border-color: rgba(58, 42, 32, 0.4); /* Bordes basados en café oscuro */
+      --input-bg: rgba(11, 11, 13, 0.6); /* Fondo de casillas oscuro */
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      color: var(--text-main);
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      padding: 30px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    header h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(to right, #ffffff, #a3b8cc, #1b4d8f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .contenedor {
+      width: 100%;
+      max-width: 1300px;
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 30px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .contenedor {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid rgba(27, 77, 143, 0.2); /* Sutil borde azul rey */
+      padding: 28px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xl);
+      transition: var(--transition);
+      backdrop-filter: blur(16px);
+    }
+
+    .card:hover {
+      border-color: rgba(27, 77, 143, 0.4);
+      box-shadow: 0 25px 35px -5px rgba(0, 0, 0, 0.6);
+    }
+
+    h2 {
+      color: #ffffff;
+      font-size: 1.35rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    h2 i {
+      color: var(--accent-blue);
+    }
+
+    .section-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 15px;
+    }
+
+    .formula {
+      background: linear-gradient(135deg, #1b4d8f, #0d2342); /* Azul Rey gradiente */
+      color: #ffffff;
+      text-align: center;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 20px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+
+    .row span {
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* CASILLAS ATRACTIVAS (INPUTS Y SELECTS) */
+    input, select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid rgba(58, 42, 32, 0.8); /* Borde café oscuro inicial */
+      border-radius: var(--radius-md);
+      background: var(--input-bg);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: var(--transition);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    input:hover, select:hover {
+      border-color: rgba(27, 77, 143, 0.6); /* Destello azul rey al pasar el mouse */
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-blue); /* Azul Rey sólido al enfocar */
+      box-shadow: 0 0 0 4px rgba(27, 77, 143, 0.3), inset 0 2px 4px rgba(0,0,0,0.2);
+      background: rgba(11, 11, 13, 0.8);
+    }
+
+    /* Quitar flechas por defecto en inputs numéricos para estética limpia */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn-group button {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: var(--transition);
+    }
+
+    .btn-group button.active {
+      background: var(--accent-blue);
+      color: white;
+      box-shadow: 0 4px 12px rgba(27, 77, 143, 0.3);
+    }
+
+    .btn-group button.inactive {
+      background: rgba(58, 42, 32, 0.3);
+      color: var(--text-muted);
+      border: 2px solid var(--border-color);
+    }
+
+    .btn-group button.inactive:hover {
+      background: rgba(58, 42, 32, 0.5);
+      color: #ffffff;
+    }
+
+    .restriction-box {
+      background: rgba(11, 11, 13, 0.4);
+      border: 1px solid var(--border-color);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      margin-top: 15px;
+      animation: slideDown 0.3s ease-out;
+    }
+
+    .restriction-box strong {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    button.solve {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-blue-hover) 100%);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 6px 20px rgba(27, 77, 143, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    button.solve:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(27, 77, 143, 0.5);
+    }
+
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 25px;
+    }
+
+    @media (min-width: 768px) {
+      .results-grid {
+        grid-template-columns: 250px 1fr;
+      }
+    }
+
+    .summary-widget {
+      background: rgba(11, 11, 13, 0.4);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .summary-item h4 {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+
+    .summary-item p {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .summary-item .highlight-z {
+      font-size: 1.5rem;
+      color: #ffffff;
+      background: linear-gradient(to right, #ffffff, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: rgba(58, 42, 32, 0.5); /* Encabezado Café Oscuro */
+      color: #ffffff;
+      font-weight: 700;
+      padding: 14px;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    td {
+      padding: 14px;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 500;
+      background: transparent; /* Sin fondo blanco */
+      color: var(--text-main);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .optimal-row {
+      background-color: rgba(239, 68, 68, 0.15) !important; /* Resaltado sutil rojo para el óptimo */
+    }
+
+    .badge-optimal {
+      background: var(--accent-red);
+      color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-left: 8px;
+    }
+
+    .note {
+      grid-column: 1 / -1;
+      background: rgba(27, 77, 143, 0.15); /* Alerta azul rey traslúcida */
+      border-left: 4px solid var(--accent-blue);
+      padding: 14px 16px;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #93c5fd;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    footer {
+      margin-top: 40px;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>MÉTODO GRÁFICO</h1>
+  <p>Investigación de Operaciones · Visualiza · Analiza · Optimiza</p>
+</header>
+
+<main class="contenedor">
+
+  <div class="sidebar">
+    <div class="card">
+      <h2><i data-lucide="target"></i> 1. Función Objetivo</h2>
+      <p class="section-desc">Define los coeficientes de las variables de decisión.</p>
+
+      <div class="formula" id="formulaDisplay">Z = 3x + 5y</div>
+
+      <div class="row">
+        <span>Z =</span>
+        <input type="number" id="coefX" value="3" oninput="updateFormulaDisplay()">
+        <span>x +</span>
+        <input type="number" id="coefY" value="5" oninput="updateFormulaDisplay()">
+        <span>y</span>
+      </div>
+
+      <label>Criterio de Optimización</label>
+      <div class="btn-group">
+        <button id="maxBtn" class="active" onclick="setType('max')">Maximizar</button>
+        <button id="minBtn" class="inactive" onclick="setType('min')">Minimizar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i data-lucide="sliders"></i> 2. Restricciones</h2>
+      <p class="section-desc">Establece los límites del espacio de soluciones.</p>
+
+      <label for="numRestrictions">Cantidad de Restricciones</label>
+      <select id="numRestrictions" onchange="createRestrictions()">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+      </select>
+
+      <div id="restrictionsContainer"></div>
+    </div>
+
+    <button class="solve" onclick="solveProblem()">
+      <i data-lucide="play"></i> Resolver Problema
+    </button>
+  </div>
+
+  <div class="main-content">
+    <div class="card graph-card">
+      <h2><i data-lucide="line-chart"></i> 3. Espacio de Soluciones (Gráfica)</h2>
+      <div style="position: relative; width: 100%;">
+        <canvas id="graph"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i data-lucide="award"></i> 4. Resultados del Análisis</h2>
+      
+      <div class="results-grid">
+        <div class="summary-widget" id="summary">
+          </div>
+
+        <div>
+          <h3 style="font-size: 1rem; color: #ffffff; margin-bottom: 12px; font-weight: 700;">Vértices Factibles Evaluados</h3>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Punto</th>
+                  <th>Coordenadas (x, y)</th>
+                  <th>Valor Z</th>
+                </tr>
+              </thead>
+              <tbody id="verticesTable">
+                </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="note">
+          <i data-lucide="info" style="flex-shrink: 0; width: 18px; height: 18px;"></i>
+          El punto óptimo está resaltado en color rojo en la gráfica y en la lista de vértices factibles.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <p>© 2026 · Realizado por María Isabel Gómez García</p>
+</footer>
+
+<script>
+  let type = "max";
+  let chart;
+  const EPS = 1e-8;
+
+  function setType(selected) {
+    type = selected;
+    document.getElementById("maxBtn").className = selected === "max" ? "active" : "inactive";
+    document.getElementById("minBtn").className = selected === "min" ? "active" : "inactive";
+    updateFormulaDisplay();
+  }
+
+  function updateFormulaDisplay() {
+    const cx = document.getElementById("coefX").value || 0;
+    const cy = document.getElementById("coefY").value || 0;
+    document.getElementById("formulaDisplay").innerText = `Z = ${cx}x + ${cy}y`;
+  }
+
+  function createRestrictions() {
+    const container = document.getElementById("restrictionsContainer");
+    const n = Number(document.getElementById("numRestrictions").value);
+    container.innerHTML = "";
+
+    for (let i = 0; i < n; i++) {
+      container.innerHTML += `
+        <div class="restriction-box">
+          <strong>Restricción ${i + 1}</strong>
+          <div class="row">
+            <input type="number" class="rx" value="${i === 0 ? 2 : 1}">
+            <span>x +</span>
+            <input type="number" class="ry" value="${i === 0 ? 1 : 2}">
+            <span>y</span>
+            <select class="sign" style="width: 80px; flex-shrink: 0;">
+              <option value="<=" selected>≤</option>
+              <option value=">=">≥</option>
+            </select>
+            <input type="number" class="value" value="8">
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function getRestrictions() {
+    const xs = document.querySelectorAll(".rx");
+    const ys = document.querySelectorAll(".ry");
+    const signs = document.querySelectorAll(".sign");
+    const values = document.querySelectorAll(".value");
+    let restrictions = [];
+
+    for (let i = 0; i < xs.length; i++) {
+      restrictions.push({
+        a: Number(xs[i].value),
+        b: Number(ys[i].value),
+        sign: signs[i].value,
+        c: Number(values[i].value)
+      });
+    }
+    return restrictions;
+  }
+
+  function intersection(r1, r2) {
+    const det = r1.a * r2.b - r2.a * r1.b;
+    if (Math.abs(det) < EPS) return null;
+    return {
+      x: (r1.c * r2.b - r2.c * r1.b) / det,
+      y: (r1.a * r2.c - r2.a * r1.c) / det
+    };
+  }
+
+  function isFeasible(point, restrictions) {
+    if (point.x < -EPS || point.y < -EPS) return false;
+    for (let r of restrictions) {
+      const value = r.a * point.x + r.b * point.y;
+      if (r.sign === "<=" && value > r.c + EPS) return false;
+      if (r.sign === ">=" && value < r.c - EPS) return false;
+    }
+    return true;
+  }
+
+  function removeDuplicates(points) {
+    let unique = [];
+    for (let p of points) {
+      const exists = unique.some(q =>
+        Math.abs(q.x - p.x) < 0.0001 &&
+        Math.abs(q.y - p.y) < 0.0001
+      );
+      if (!exists) unique.push(p);
+    }
+    return unique;
+  }
+
+  function solveProblem() {
+    const coefX = Number(document.getElementById("coefX").value);
+    const coefY = Number(document.getElementById("coefY").value);
+    const restrictions = getRestrictions();
+
+    let candidates = [{ x: 0, y: 0 }];
+
+    for (let r of restrictions) {
+      if (Math.abs(r.a) > EPS) candidates.push({ x: r.c / r.a, y: 0 });
+      if (Math.abs(r.b) > EPS) candidates.push({ x: 0, y: r.c / r.b });
+    }
+
+    for (let i = 0; i < restrictions.length; i++) {
+      for (let j = i + 1; j < restrictions.length; j++) {
+        const p = intersection(restrictions[i], restrictions[j]);
+        if (p && isFinite(p.x) && isFinite(p.y)) {
+          candidates.push(p);
+        }
+      }
+    }
+
+    let feasible = candidates
+      .filter(p => isFeasible(p, restrictions))
+      .map(p => ({
+        x: Math.abs(p.x) < EPS ? 0 : p.x,
+        y: Math.abs(p.y) < EPS ? 0 : p.y
+      }));
+
+    feasible = removeDuplicates(feasible);
+
+    feasible.forEach(p => {
+      p.z = coefX * p.x + coefY * p.y;
+    });
+
+    if (feasible.length === 0) {
+      alert("No existe región factible con las restricciones ingresadas.");
+      return;
+    }
+
+    let optimal = feasible.reduce((best, p) => {
+      if (type === "max") return p.z > best.z ? p : best;
+      return p.z < best.z ? p : best;
+    }, feasible[0]);
+
+    feasible.sort((a, b) => a.x - b.x || a.y - b.y);
+
+    showResults(feasible, optimal, coefX, coefY);
+    drawGraph(restrictions, feasible, optimal);
+  }
+
+  function showResults(feasible, optimal, coefX, coefY) {
+    const summary = document.getElementById("summary");
+    const table = document.getElementById("verticesTable");
+
+    summary.innerHTML = `
+      <div class="summary-item">
+        <h4>Modelo</h4>
+        <p>Z = ${coefX}x + ${coefY}y</p>
+      </div>
+      <div class="summary-item">
+        <h4>Objetivo</h4>
+        <p>${type === "max" ? "Maximizar ↗" : "Minimizar ↘"}</p>
+      </div>
+      <div class="summary-item">
+        <h4>Solución Óptima</h4>
+        <p>(${optimal.x.toFixed(2)}, ${optimal.y.toFixed(2)})</p>
+      </div>
+      <div class="summary-item">
+        <h4>Valor Óptimo</h4>
+        <p class="highlight-z">Z = ${optimal.z.toFixed(2)}</p>
+      </div>
+    `;
+
+    table.innerHTML = "";
+
+    feasible.forEach((p, i) => {
+      const isOptimal =
+        Math.abs(p.x - optimal.x) < 0.0001 &&
+        Math.abs(p.y - optimal.y) < 0.0001;
+
+      table.innerHTML += `
+        <tr class="${isOptimal ? 'optimal-row' : ''}">
+          <td style="font-weight: 700; color: ${isOptimal ? 'var(--accent-red)' : 'var(--text-main)'}">
+            ${String.fromCharCode(65 + i)} ${isOptimal ? '<span class="badge-optimal">Óptimo</span>' : ''}
+          </td>
+          <td>(${p.x.toFixed(2)}, ${p.y.toFixed(2)})</td>
+          <td style="
+            color:${isOptimal ? 'var(--accent-red)' : 'var(--text-main)'};
+            font-weight:${isOptimal ? '800' : '600'};
+          ">
+            ${p.z.toFixed(2)}
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function drawGraph(restrictions, feasible, optimal) {
+    const ctx = document.getElementById("graph");
+    if (chart) chart.destroy();
+
+    const maxValue = Math.max(
+      10,
+      ...feasible.map(p => p.x),
+      ...feasible.map(p => p.y),
+      ...restrictions.map(r => Math.abs(r.c))
+    ) + 2;
+
+    // Configuración de colores en el gráfico según paleta estricta
+    const colors = ["#1b4d8f", "#a39e99", "#8c7e74", "#4b5563"];
+    let datasets = [];
+
+    restrictions.forEach((r, i) => {
+      let linePoints = [];
+      for (let x = 0; x <= maxValue; x += 0.1) {
+        if (Math.abs(r.b) > EPS) {
+          let y = (r.c - r.a * x) / r.b;
+          if (y >= 0 && y <= maxValue) {
+            linePoints.push({ x, y });
+          }
+        }
+      }
+
+      if (Math.abs(r.b) < EPS && Math.abs(r.a) > EPS) {
+        let x = r.c / r.a;
+        linePoints.push({ x, y: 0 }, { x, y: maxValue });
+      }
+
+      datasets.push({
+        label: `${r.a}x + ${r.b}y ${r.sign} ${r.c}`,
+        data: linePoints,
+        borderColor: colors[i % colors.length],
+        backgroundColor: colors[i % colors.length],
+        borderWidth: 3,
+        pointRadius: 0,
+        showLine: true,
+        fill: false
+      });
+    });
+
+    const centerX = feasible.reduce((s, p) => s + p.x, 0) / feasible.length;
+    const centerY = feasible.reduce((s, p) => s + p.y, 0) / feasible.length;
+
+    const orderedFeasible = [...feasible].sort((a, b) =>
+      Math.atan2(a.y - centerY, a.x - centerX) -
+      Math.atan2(b.y - centerY, b.x - centerX)
+    );
+
+    datasets.push({
+      label: "Región Factible",
+      data: orderedFeasible,
+      backgroundColor: "rgba(27, 77, 143, 0.15)", // Relleno azul rey translúcido
+      borderColor: "rgba(27, 77, 143, 0.4)",
+      borderWidth: 1.5,
+      pointRadius: 0,
+      showLine: true,
+      fill: true
+    });
+
+    datasets.push({
+      label: "Vértices",
+      data: feasible,
+      backgroundColor: "#ffffff",
+      borderColor: "#3a2a20",
+      borderWidth: 2,
+      pointRadius: 6,
+      showLine: false
+    });
+
+    datasets.push({
+      label: "Solución Óptima",
+      data: [optimal],
+      backgroundColor: "#ef4444",
+      borderColor: "#ffffff",
+      borderWidth: 2,
+      pointRadius: 10,
+      pointHoverRadius: 13,
+      showLine: false
+    });
+
+    chart = new Chart(ctx, {
+      type: "scatter",
+      data: { datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: window.innerWidth < 768 ? 1 : 1.6,
+        scales: {
+          x: {
+            min: 0,
+            max: maxValue,
+            title: { display: true, text: "Variable X", color: "#f4f2f0", font: { weight: "700" } },
+            grid: { color: "rgba(255, 255, 255, 0.08)" },
+            ticks: { color: "#a39e99" }
+          },
+          y: {
+            min: 0,
+            max: maxValue,
+            title: { display: true, text: "Variable Y", color: "#f4f2f0", font: { weight: "700" } },
+            grid: { color: "rgba(255, 255, 255, 0.08)" },
+            ticks: { color: "#a39e99" }
+          }
+        },
+        plugins: {
+          legend: {
+            labels: { color: "#f4f2f0", font: { weight: "600" } }
+          }
+        }
+      }
+    });
+  }
+
+  createRestrictions();
+  solveProblem();
+  lucide.createIcons();
+</script>
+
+</body>
+</html>

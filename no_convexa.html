@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Optimización No Convexa Profesional</title>
+
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body{
+    /* Fondo principal: Negro profundo que se desvanece a un azul rey muy oscuro en las esquinas */
+    background: radial-gradient(circle at center, #0a0f1d 0%, #050508 100%);
+    color:#e2e8f0;
+    min-height:100vh;
+    padding:30px;
+}
+
+.container{
+    max-width:1500px;
+    margin:auto;
+}
+
+.titulo{
+    text-align:center;
+    margin-bottom:35px;
+}
+
+.titulo h1{
+    font-size:3rem;
+    color: #4169e1; /* Azul Rey */
+    text-shadow: 0 0 20px rgba(65, 105, 225, 0.3);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.titulo p{
+    margin-top:10px;
+    color:#a0aec0;
+    font-size: 1.1rem;
+}
+
+.main{
+    display:grid;
+    grid-template-columns:480px 1fr;
+    gap:30px;
+}
+
+/* Tarjetas con fondo negro carbón traslúcido y bordes finos estilo cristal */
+.card{
+    background: rgba(15, 15, 25, 0.75);
+    border-radius: 24px;
+    padding: 30px;
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(65, 105, 225, 0.15); /* Borde sutil Azul Rey */
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Panel de información con la esencia Café Oscuro de la paleta */
+.info-panel{
+    margin-bottom:30px;
+    background: rgba(65, 34, 18, 0.25); /* Café oscuro con transparencia */
+    border: 1px solid rgba(139, 69, 19, 0.4); /* Borde café */
+    border-radius: 18px;
+    padding: 20px 25px;
+    box-shadow: inset 0 0 15px rgba(65, 34, 18, 0.2);
+}
+
+label{
+    display:block;
+    margin-top:20px;
+    margin-bottom:8px;
+    color:#a0aec0;
+    font-weight:600;
+    font-size:0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Casillas de entrada y selectores completamente estilizados */
+input, select{
+    width:100%;
+    padding:14px 16px;
+    border-radius:12px;
+    background:#12121a; /* Fondo oscuro */
+    color:#ffffff;
+    font-size:1rem;
+    border: 2px solid rgba(255, 255, 255, 0.07);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+}
+
+/* Efecto dinámico de enfoque para las casillas (Azul Rey brillante) */
+input:focus, select:focus {
+    outline: none;
+    border-color: #4169e1; 
+    box-shadow: 0 0 12px rgba(65, 105, 225, 0.4), inset 0 2px 4px rgba(0,0,0,0.5);
+    background: #161625;
+}
+
+/* Botón interactivo premium en Azul Rey */
+button{
+    width:100%;
+    margin-top:30px;
+    padding:16px;
+    border:none;
+    border-radius:14px;
+    background: linear-gradient(135deg, #4169e1, #27408b); /* Degradado Azul Rey */
+    color:white;
+    font-size:1.1rem;
+    font-weight:bold;
+    cursor:pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 20px rgba(65, 105, 225, 0.3);
+}
+
+button:hover{
+    transform:translateY(-2px);
+    box-shadow: 0 12px 25px rgba(65, 105, 225, 0.5);
+    filter: brightness(1.1);
+}
+
+button:active{
+    transform:translateY(1px);
+}
+
+/* Contenedor secundario de las restricciones con toques café */
+.restriccion-item{
+    margin-top:14px;
+    background: rgba(65, 34, 18, 0.15);
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(139, 69, 19, 0.2);
+}
+
+/* Memoria de cálculo estilizada en bloques oscuros */
+.resultado{
+    margin-top:30px;
+    background:#08080c;
+    padding:25px;
+    border-radius:16px;
+    line-height:1.8;
+    max-height: 550px;
+    overflow-y: auto;
+    border: 1px solid rgba(255,255,255,0.03);
+}
+
+#grafica{
+    width:100%;
+    height:740px;
+    border-radius:18px;
+    overflow: hidden;
+}
+
+.paso-titulo {
+    color: #4169e1; /* Azul Rey para títulos de pasos */
+    font-weight: 700;
+    margin-top: 20px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(65, 105, 225, 0.2);
+    padding-bottom: 5px;
+    font-size: 1.1rem;
+}
+
+.paso-contenido {
+    padding-left: 5px;
+    color: #cbd5e1;
+}
+
+code {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: 'Courier New', Courier, monospace;
+    color: #f3f4f6;
+}
+
+.highlight {
+    color: #10b981; /* Éxito / Óptimo */
+    font-weight: bold;
+}
+
+.alerta {
+    color: #f59e0b; /* Alerta */
+    font-weight: bold;
+}
+
+/* Barra de scroll personalizada para la memoria de cálculo */
+.resultado::-webkit-scrollbar {
+    width: 8px;
+}
+.resultado::-webkit-scrollbar-track {
+    background: #08080c;
+}
+.resultado::-webkit-scrollbar-thumb {
+    background: #222233;
+    border-radius: 4px;
+}
+.resultado::-webkit-scrollbar-thumb:hover {
+    background: #4169e1;
+}
+
+@media(max-width:1100px){
+    .main{
+        grid-template-columns:1fr;
+    }
+    #grafica{
+        height:550px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="titulo">
+        <h1>Programación No Convexa</h1>
+        <p>Investigación de Operaciones — Análisis de Fronteras y Regiones Factibles</p>
+    </div>
+
+    <div class="info-panel">
+        <h3 style="color:#e2e8f0; margin-bottom: 8px; font-weight: 700;">Formatos de Expresión Admitidos</h3>
+        <p style="color: #cbd5e1;">• <b>Intervalos combinados:</b> <code>0 &lt;= x &lt;= 3</code> o <code>-2 &lt; x &lt; 4</code></p>
+        <p style="color: #cbd5e1; margin-top: 4px;">• <b>Ecuaciones lineales/multivariables:</b> <code>x + y &lt;= 4</code> o simples como <code>x &gt;= 1.5</code></p>
+    </div>
+
+    <div class="main">
+        <div class="card">
+            <h2 style="color:#ffffff; font-size:1.5rem; margin-bottom:10px; font-weight: 700; border-left: 4px solid #4169e1; padding-left: 10px;">Modelado matemático</h2>
+
+            <label>Función Objetivo f(x, y)</label>
+            <input type="text" id="funcion" value="x^4 - 4*x^2 + 5">
+
+            <label>Criterio</label>
+            <select id="tipo">
+                <option value="min" selected>Minimizar (Buscar Valles / Bordes Inferiores)</option>
+                <option value="max">Maximizar (Buscar Crestas / Bordes Superiores)</option>
+            </select>
+
+            <label>¿Restringir Espacio Solución?</label>
+            <select id="tieneRestricciones" onchange="mostrarRestricciones()">
+                <option value="no">No (Región Abierta)</option>
+                <option value="si" selected>Sí (Región Acotada)</option>
+            </select>
+
+            <div id="contenedorRestricciones" style="display:block;">
+                <label>Cantidad de Restricciones</label>
+                <select id="numeroRestricciones" onchange="crearRestricciones()">
+                    <option value="1">1 Restricción</option>
+                    <option value="2" selected>2 Restricciones</option>
+                    <option value="3">3 Restricciones</option>
+                </select>
+
+                <div id="restriccionesInputs"></div>
+            </div>
+
+            <button onclick="resolver()">Calcular Procedimiento y Graficar</button>
+
+            <div class="resultado">
+                <h3 style="color: #475569; font-size: 1.1rem; border-bottom: 1px dashed #222233; padding-bottom: 5px; font-weight: 700;">Memoria de Cálculo</h3>
+                <div id="procedimiento">Esperando ejecución del modelo...</div>
+            </div>
+        </div>
+
+        <div class="card" style="padding:15px;">
+            <div id="grafica"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// LÓGICA MATEMÁTICA Y DE PROCESAMIENTO (CON OPTIMIZACIONES)
+// ============================================================================
+function mostrarRestricciones(){
+    const valor = document.getElementById("tieneRestricciones").value;
+    const contenedor = document.getElementById("contenedorRestricciones");
+    contenedor.style.display = (valor === "si") ? "block" : "none";
+    if(valor === "si") crearRestricciones();
+}
+
+function crearRestricciones(){
+    const cantidad = parseInt(document.getElementById("numeroRestricciones").value);
+    let html = "";
+
+    for(let i=1; i<=cantidad; i++){
+        let defaultVal = (i === 1) ? "-3 <= x <= 3" : "x <= 1.5";
+        html += `
+            <div class="restriccion-item">
+                <span style="font-size:0.85rem; color:#a0aec0; font-weight: 600;">g${i}(x,y):</span>
+                <input type="text" class="input-restriccion" placeholder="Ej: 0 <= x <= 5" value="${defaultVal}">
+            </div>
+        `;
+    }
+    document.getElementById("restriccionesInputs").innerHTML = html;
+}
+
+function extraerLimitesNumericos(cadena) {
+    let texto = cadena.replace(/\s+/g, '');
+    let limites = [];
+    
+    const regexDoble = /(-?[\d\.]+)(<=|>=|<|>|=)([a-zA-Z\+\-\*\/\^]+)(<=|>=|<|>|=)(-?[\d\.]+)/;
+    const matchDoble = texto.match(regexDoble);
+    if(matchDoble) {
+        limites.push(parseFloat(matchDoble[1]));
+        limites.push(parseFloat(matchDoble[5]));
+    } else {
+        const regexSimple = /([xX])(<=|>=|<|>|=)(-?[\d\.]+)/;
+        const matchSimple = texto.match(regexSimple);
+        if(matchSimple) limites.push(parseFloat(matchSimple[3]));
+
+        const regexSimpleInverso = /(-?[\d\.]+)(<=|>=|<|>|=)([xX])/;
+        const matchSimpleInv = texto.match(regexSimpleInverso);
+        if(matchSimpleInv) limites.push(parseFloat(matchSimpleInv[1]));
+    }
+    return limites;
+}
+
+function evaluarRestriccionUnica(cadenaTexto, xVal, yVal) {
+    let texto = cadenaTexto.replace(/\s+/g, '');
+    if (texto === "") return true;
+
+    const regexDobleOp = /(-?[\d\.]+|[a-zA-Z\+\-\*\/\^]+)(<=|>=|<|>|=)(-?[\d\.]+|[a-zA-Z\+\-\*\/\^]+)(<=|>=|<|>|=)(-?[\d\.]+|[a-zA-Z\+\-\*\/\^]+)/;
+    const matchDoble = texto.match(regexDobleOp);
+
+    try {
+        if (matchDoble) {
+            let condicion1 = matchDoble[1] + matchDoble[2] + matchDoble[3];
+            let condicion2 = matchDoble[3] + matchDoble[4] + matchDoble[5];
+            return (math.evaluate(condicion1, {x: xVal, y: yVal}) && math.evaluate(condicion2, {x: xVal, y: yVal}));
+        } else {
+            return math.evaluate(texto, {x: xVal, y: yVal});
+        }
+    } catch(e) {
+        return true; 
+    }
+}
+
+function comprobarFiltrosGlobales(xVal, yVal) {
+    const tieneRestricciones = document.getElementById("tieneRestricciones").value === "si";
+    if (!tieneRestricciones) return true;
+
+    const inputs = document.getElementsByClassName("input-restriccion");
+    for (let input of inputs) {
+        if(!evaluarRestriccionUnica(input.value, xVal, yVal)) return false;
+    }
+    return true;
+}
+
+function obtenerDerivadaNumerica(f, x) {
+    const h = 0.00001;
+    return (f(x + h, 0) - f(x - h, 0)) / (2 * h);
+}
+
+function resolver(){
+    const expresion = document.getElementById("funcion").value;
+    const tipo = document.getElementById("tipo").value;
+    const tieneRestricciones = document.getElementById("tieneRestricciones").value === "si";
+
+    try {
+        const compilada = math.compile(expresion);
+        const f = (x, y) => {
+            let res = compilada.evaluate({x: x, y: y});
+            return (typeof res === 'object' && res.isComplex) ? NaN : res;
+        };
+
+        let textoNormalizado = math.parse(expresion).toString();
+        let usaY = textoNormalizado.includes('y');
+
+        let mejorX = null, mejorY = null;
+        let mejorZ = (tipo === "min") ? Infinity : -Infinity;
+        
+        let lineasFronteraX = [];
+        let listaRestriccionesTexto = [];
+
+        if(tieneRestricciones) {
+            const inputs = document.getElementsByClassName("input-restriccion");
+            for(let input of inputs) {
+                let txt = input.value.trim();
+                if(txt !== "") {
+                    listaRestriccionesTexto.push(txt);
+                    let extraidos = extraerLimitesNumericos(txt);
+                    extraidos.forEach(num => {
+                        if(!lineasFronteraX.includes(num)) lineasFronteraX.push(num);
+                    });
+                }
+            }
+        }
+
+        const minX = -4, maxX = 4;
+        const minY = usaY ? -4 : 0;
+        const maxY = usaY ? 4 : 0;
+        
+        // Optimización de pasos de escaneo numérico
+        const pasoX = 0.005;
+        const pasoY = usaY ? 0.04 : 1; 
+
+        for (let x = minX; x <= maxX; x += pasoX) {
+            for (let y = minY; y <= maxY; y += pasoY) {
+                if (comprobarFiltrosGlobales(x, y)) {
+                    let zActual = f(x, y);
+                    if (!isNaN(zActual) && isFinite(zActual)) {
+                        if (tipo === "min" && zActual < mejorZ) {
+                            mejorZ = zActual; mejorX = x; mejorY = y;
+                        } else if (tipo === "max" && zActual > mejorZ) {
+                            mejorZ = zActual; mejorX = x; mejorY = y;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (mejorX === null) {
+            document.getElementById("procedimiento").innerHTML = `<p style="color:#f43f5e;">Región no factible. Modifica las restricciones.</p>`;
+            return;
+        }
+
+        let pendienteEnOptimo = obtenerDerivadaNumerica(f, mejorX);
+        let esFronteraActiva = false;
+        let fronteraCercana = 0;
+
+        for(let fX of lineasFronteraX) {
+            if(Math.abs(mejorX - fX) < 0.02) {
+                esFronteraActiva = true;
+                fronteraCercana = fX;
+                break;
+            }
+        }
+
+        const nodoFuncion = math.parse(expresion);
+        const xNode = math.parse('x');
+        const d1_analitica = math.simplify(math.derivative(nodoFuncion, xNode)).toString();
+        const d2_analitica = math.simplify(math.derivative(math.derivative(nodoFuncion, xNode), xNode)).toString();
+
+        let htmlProc = `
+            <div class="paso-titulo">1. Definición del Modelo Matemático</div>
+            <div class="paso-contenido">
+                Función Objetivo: <code>Z = ${expresion}</code><br>
+                Objetivo de Optimización: <strong>${tipo.toUpperCase()}</strong>
+            </div>
+
+            <div class="paso-titulo">2. Gradiente Analítico y Concavidad</div>
+            <div class="paso-contenido">
+                Primera Derivada (Pendiente): <br><code>f'(x) = ${d1_analitica}</code><br>
+                Segunda Derivada (Curvatura): <br><code>f''(x) = ${d2_analitica}</code>
+            </div>
+        `;
+
+        if(listaRestriccionesTexto.length > 0) {
+            htmlProc += `
+                <div class="paso-titulo">3. Evaluando Región de Inecuaciones</div>
+                <div class="paso-contenido">
+                    Puntos sujetos a las condiciones:<br>
+                    ${listaRestriccionesTexto.map(r => `• <code>${r}</code>`).join('<br>')}
+                </div>
+            `;
+        }
+
+        htmlProc += `
+            <div class="paso-titulo">4. Análisis Estatuto del Punto Óptimo</div>
+            <div class="paso-contenido">
+                Evaluación en la coordenada óptima calculada <b>x* = ${mejorX.toFixed(4)}</b>:<br>
+                • Pendiente calculada f'(x*): <code>${pendienteEnOptimo.toFixed(4)}</code><br>
+                ${esFronteraActiva ? 
+                    `• <span class="alerta">¡Alerta de Frontera Activa!</span> El óptimo se localiza en el límite exacto de la restricción: <code style="color:#f59e0b">x = ${fronteraCercana}</code>.` : 
+                    `• <span class="highlight">Punto Estacionario Interior:</span> La pendiente es cercana a cero. Se localiza en un punto crítico clásico de la curva.`
+                }
+            </div>
+
+            <div class="paso-titulo">5. Solución Óptima Final</div>
+            <div class="paso-contenido">
+                Coordenadas Coincidentes:<br>
+                • <span class="highlight">x* = ${mejorX.toFixed(4)}</span><br>
+                ${usaY ? `• <span class="highlight">y* = ${mejorY.toFixed(4)}</span><br>` : ''}
+                • Valor Óptimo del Sistema: <strong style="color:#10b981; font-size:1.1rem;">Z* = ${mejorZ.toFixed(4)}</strong>
+            </div>
+        `;
+
+        document.getElementById("procedimiento").innerHTML = htmlProc;
+
+        if (usaY) {
+            graficarSuperficie3D(f, mejorX, mejorY, mejorZ);
+        } else {
+            graficarCurva2D(f, mejorX, mejorZ, lineasFronteraX);
+        }
+
+    } catch(e) {
+        console.error(e);
+        document.getElementById("procedimiento").innerHTML = `<p style="color:#f43f5e;">Error de sintaxis matemática.</p>`;
+    }
+}
+
+function graficarCurva2D(f, optX, optZ, fronteras) {
+    let xTrace = [], yTrace = [];
+    for (let i = -4.5; i <= 4.5; i += 0.02) {
+        xTrace.push(i);
+        yTrace.push(f(i, 0));
+    }
+
+    const curva = {
+        x: xTrace, y: yTrace,
+        mode: 'lines', type: 'scatter',
+        line: { color: '#4169e1', width: 3.5 },
+        name: 'Función Objetivo f(x)'
+    };
+
+    const optimoMark = {
+        x: [optX], y: [optZ],
+        mode: 'markers', type: 'scatter',
+        marker: { color: '#10b981', size: 14, line: { color: '#ffffff', width: 2.5 } },
+        name: 'Óptimo Encontrado'
+    };
+
+    let dataPlot = [curva, optimoMark];
+
+    let ind = 1;
+    fronteras.forEach(fX => {
+        if(fX >= -4.5 && fX <= 4.5) {
+            const lineaFrontera = {
+                x: [fX, fX],
+                y: [Math.min(...yTrace) - 10, Math.max(...yTrace) + 10],
+                mode: 'lines',
+                type: 'scatter',
+                line: { color: '#8b4513', width: 2, dash: 'dash' },
+                name: `Límite de Restricción (n${ind})`
+            };
+            dataPlot.push(lineaFrontera);
+            ind++;
+        }
+    });
+
+    const layout = {
+        title: 'Espacio Solución y Fronteras de Restricción',
+        paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: '#08080c',
+        xaxis: { title: 'Variable x', gridcolor: '#161625', zerolinecolor: '#222233', range: [-4.2, 4.2] },
+        yaxis: { title: 'f(x)', gridcolor: '#161625', zerolinecolor: '#222233', range: [Math.min(...yTrace)-2, Math.max(...yTrace)+2] },
+        font: { color: '#a0aec0' },
+        legend: { orientation: 'h', y: -0.15 }
+    };
+
+    Plotly.newPlot('grafica', dataPlot, layout, { responsive: true });
+}
+
+function graficarSuperficie3D(f, optX, optY, optZ) {
+    let xRange = [], yRange = [], zMatrix = [];
+    for (let i = -4; i <= 4; i += 0.25) xRange.push(i);
+    for (let j = -4; j <= 4; j += 0.25) yRange.push(j);
+
+    // Reordenamiento estructural indexado correcto para mallas en Plotly (Y exterior, X interior)
+    for (let j = 0; j < yRange.length; j++) {
+        let filaZ = [];
+        for (let i = 0; i < xRange.length; i++) {
+            let zVal = f(xRange[i], yRange[j]);
+            filaZ.push(isFinite(zVal) ? zVal : null);
+        }
+        zMatrix.push(filaZ);
+    }
+
+    const superficie = {
+        x: xRange, y: yRange, z: zMatrix,
+        type: 'surface', colorscale: 'Bluered', showscale: false
+    };
+
+    const punto3D = {
+        x: [optX], y: [optY], z: [optZ],
+        mode: 'markers', type: 'scatter3d',
+        marker: { color: '#10b981', size: 8, line: { color: '#ffffff', width: 1 } },
+        name: 'Óptimo'
+    };
+
+    const layout = {
+        title: 'Superficie de Criterio Multivariable f(x, y)',
+        scene: {
+            xaxis: { title: 'Eje X (Variables)', gridcolor: '#222233' },
+            yaxis: { title: 'Eje Y (Variables)', gridcolor: '#222233' },
+            zaxis: { title: 'Eje Z (Criterio)', gridcolor: '#222233' }
+        },
+        paper_bgcolor: 'rgba(0,0,0,0)', font: { color: '#a0aec0' }
+    };
+
+    Plotly.newPlot('grafica', [superficie, punto3D], layout, { responsive: true });
+}
+
+mostrarRestricciones();
+resolver();
+</script>
+
+</body>
+</html>

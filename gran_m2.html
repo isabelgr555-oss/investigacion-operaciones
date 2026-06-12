@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Gran M - Solución Completa</title>
+<style>
+*{
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body{
+  background: linear-gradient(135deg, #000000 0%, #3e2723 50%, #0d47a1 100%);
+  color: #e0f2f1; 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.contenedor{
+  max-width: 950px;
+  margin: 40px auto;
+  background: rgba(255, 255, 255, 0.05); 
+  padding: 40px;
+  border-radius: 25px;
+  box-shadow: 0 15px 35px rgba(0,0,0,0.5); 
+  border: 1px solid rgba(255, 255, 255, 0.1); 
+  backdrop-filter: blur(10px); 
+}
+
+h1, h2, h3{
+  color: #1565c0; 
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 25px;
+  font-weight: 700;
+}
+
+h1 { font-size: 2.5rem; }
+h2 { font-size: 1.8rem; color: #8d6e63; }
+h3 { font-size: 1.4rem; color: #1976d2; margin-top: 20px; text-align: left; }
+
+.card{
+  background: rgba(0, 0, 0, 0.4); 
+  padding: 25px;
+  margin: 25px 0;
+  border-radius: 15px;
+  border-left: 8px solid #0d47a1; 
+}
+
+label{
+  color: #bcaaa4; 
+  font-weight: bold;
+  margin-right: 10px;
+}
+
+input, select{
+  padding: 12px 15px;
+  margin: 10px 5px;
+  border-radius: 8px;
+  border: 2px solid #5d4037; 
+  background-color: #1a1a1a; 
+  color: #e0f2f1; 
+  font-size: 1rem;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #1976d2; 
+}
+
+button{
+  padding: 12px 24px;
+  margin: 10px 5px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(45deg, #0d47a1, #1976d2); 
+  color: white;
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+
+button:hover{
+  background: linear-gradient(45deg, #1565c0, #1e88e5); 
+  box-shadow: 0 5px 15px rgba(13, 71, 161, 0.4);
+}
+
+table{
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-top: 25px;
+  border-radius: 12px;
+  overflow: hidden; 
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+th{
+  background-color: #0d47a1; 
+  color: white;
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+}
+
+td, th{
+  border-bottom: 1px solid #3e2723; 
+  border-right: 1px solid #3e2723;
+  padding: 15px;
+  text-align: center;
+}
+
+tr:last-child td { border-bottom: none; }
+td:last-child, th:last-child { border-right: none; }
+tr:nth-child(even) { background-color: rgba(255, 255, 255, 0.03); }
+tr:hover { background-color: rgba(13, 71, 161, 0.1); }
+
+.ok{ color: #4caf50; font-weight: bold; }
+.error{ color: #ef5350; font-weight: bold; }
+
+#campos input[type="number"] { width: 80px; }
+#campos p {
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+</style>
+</head>
+
+<body>
+
+<div class="contenedor">
+  <h1>Método de la Gran M</h1>
+
+  <div class="card">
+    <label>Tipo:</label>
+    <select id="tipo">
+      <option value="max">Maximizar</option>
+      <option value="min">Minimizar</option>
+    </select>
+
+    <label>Variables:</label>
+    <input type="number" id="numVars" value="2" min="1">
+
+    <label>Restricciones:</label>
+    <input type="number" id="numRest" value="2" min="1">
+
+    <button onclick="generarCampos()">Generar</button>
+  </div>
+
+  <div id="campos"></div>
+
+  <div class="card" style="text-align: center; border-left: none;">
+    <button onclick="resolver()" style="font-size: 1.2rem; padding: 15px 30px;">Resolver Gran M</button>
+  </div>
+
+  <div id="resultado"></div>
+</div>
+
+<script>
+const M = 100000; 
+const EPS = 0.0000001;
+
+function generarCampos(){
+  let n = parseInt(document.getElementById("numVars").value);
+  let m = parseInt(document.getElementById("numRest").value);
+
+  let html = "";
+
+  html += '<div class="card">';
+  html += '<h2>Función objetivo</h2>';
+  html += '<div style="text-align: center; font-size: 1.2rem;">Z = ';
+  for(let i=0;i<n;i++){
+    html += '<input type="number" step="any" id="z'+i+'" value="0">X<sub style="font-size: 0.8em;">'+(i+1)+'</sub>';
+    if(i<n-1) html += ' + ';
+  }
+  html += '</div></div>';
+
+  html += '<div class="card">';
+  html += '<h2>Restricciones</h2>';
+
+  for(let r=0;r<m;r++){
+    html += '<p><b style="color: #8d6e63; margin-right: 10px;">R'+(r+1)+':</b> ';
+    for(let i=0;i<n;i++){
+      html += '<input type="number" step="any" id="a'+r+'_'+i+'" value="0">X<sub style="font-size: 0.8em;">'+(i+1)+'</sub>';
+      if(i<n-1) html += ' + ';
+    }
+
+    html += '<select id="op'+r+'" style="margin: 0 10px;">';
+    html += '<option value="LE">≤</option>';
+    html += '<option value="GE">?</option>';
+    html += '<option value="EQ">=</option>';
+    html += '</select>';
+
+    html += '<input type="number" step="any" id="b'+r+'" value="0" style="width: 100px;">';
+    html += '</p>';
+  }
+
+  html += '</div>';
+
+  document.getElementById("campos").innerHTML = html;
+}
+
+function formato(x){
+  if(Math.abs(x) < EPS) return "0";
+  return Number(x.toFixed(4));
+}
+
+function tablaHTML(tabla, variables, base, titulo){
+  let html = '<div class="card" style="overflow-x: auto;">';
+  html += '<h2>'+titulo+'</h2>';
+  html += '<table><tr><th>Base</th>';
+
+  for(let v of variables){
+    html += '<th>'+v+'</th>';
+  }
+
+  html += '<th>LD</th></tr>';
+
+  for(let i=0;i<tabla.length;i++){
+    html += '<tr>';
+    html += '<td style="font-weight: bold; color: #bcaaa4;">'+(i === tabla.length-1 ? "Z" : base[i])+'</td>';
+
+    for(let j=0;j<tabla[i].length;j++){
+      html += '<td>'+formato(tabla[i][j])+'</td>';
+    }
+
+    html += '</tr>';
+  }
+
+  html += '</table></div>';
+  return html;
+}
+
+function resolver(){
+  try{
+    let tipo = document.getElementById("tipo").value;
+    let n = parseInt(document.getElementById("numVars").value);
+    let m = parseInt(document.getElementById("numRest").value);
+
+    let variables = [];
+    for(let i=0;i<n;i++){
+      variables.push("X"+(i+1));
+    }
+
+    let cOriginal = [];
+    for(let i=0;i<n;i++){
+      cOriginal.push(parseFloat(document.getElementById("z"+i).value));
+    }
+
+    let restricciones = [];
+    let base = [];
+    let artificiales = [];
+
+    for(let r=0;r<m;r++){
+      let coefs = [];
+      for(let i=0;i<n;i++){
+        // CORREGIDO: Sincronización exacta con el ID del generador dinámico 'a'+r+'_'+i
+        let elemento = document.getElementById("a"+r+"_"+i);
+        coefs.push(elemento ? parseFloat(elemento.value) : 0);
+      }
+
+      let op = document.getElementById("op"+r).value;
+      let b = parseFloat(document.getElementById("b"+r).value);
+
+      if(b < 0){
+        b = -b;
+        for(let i=0; i<n; i++) coefs[i] = -coefs[i];
+        if(op === "LE") op = "GE";
+        else if(op === "GE") op = "LE";
+      }
+
+      restricciones.push({coefs:coefs, op:op, b:b});
+
+      if(op === "LE"){
+        variables.push("S"+(r+1));
+        base[r] = "S"+(r+1);
+      }
+      if(op === "GE"){
+        variables.push("E"+(r+1));
+        variables.push("A"+(r+1));
+        base[r] = "A"+(r+1);
+        artificiales.push("A"+(r+1));
+      }
+      if(op === "EQ"){
+        variables.push("A"+(r+1));
+        base[r] = "A"+(r+1);
+        artificiales.push("A"+(r+1));
+      }
+    }
+
+    let total = variables.length;
+    let tabla = [];
+
+    for(let r=0;r<m;r++){
+      let fila = new Array(total+1).fill(0);
+
+      for(let i=0;i<n;i++){
+        fila[i] = restricciones[r].coefs[i];
+      }
+
+      if(restricciones[r].op === "LE"){
+        fila[variables.indexOf("S"+(r+1))] = 1;
+      }
+      if(restricciones[r].op === "GE"){
+        fila[variables.indexOf("E"+(r+1))] = -1;
+        fila[variables.indexOf("A"+(r+1))] = 1;
+      }
+      if(restricciones[r].op === "EQ"){
+        fila[variables.indexOf("A"+(r+1))] = 1;
+      }
+
+      fila[total] = restricciones[r].b;
+      tabla.push(fila);
+    }
+
+    let filaZ = new Array(total+1).fill(0);
+
+    for(let i=0;i<n;i++){
+      if(tipo === "max"){
+        filaZ[i] = -cOriginal[i];
+      }else{
+        filaZ[i] = cOriginal[i];
+      }
+    }
+
+    for(let a of artificiales){
+      let pos = variables.indexOf(a);
+      filaZ[pos] = M; 
+    }
+
+    tabla.push(filaZ);
+
+    let html = "";
+    html += tablaHTML(tabla, variables, base, "Tabla Inicial");
+
+    // Eliminación preliminar de M de las variables artificiales de la base
+    for(let i=0;i<m;i++){
+      if(base[i].startsWith("A")){
+        let col = variables.indexOf(base[i]);
+        let factor = tabla[m][col];
+
+        for(let j=0;j<=total;j++){
+          tabla[m][j] = tabla[m][j] - factor * tabla[i][j];
+        }
+      }
+    }
+
+    html += tablaHTML(tabla, variables, base, "Tabla Base Legítima (M Penalizada)");
+
+    let iteracion = 1;
+
+    while(iteracion <= 40){
+      let colPivote = -1;
+      
+      if(tipo === "max") {
+        let valorMasNegativo = -EPS;
+        for(let j=0;j<total;j++){
+          if(tabla[m][j] < valorMasNegativo){
+            valorMasNegativo = tabla[m][j];
+            colPivote = j;
+          }
+        }
+      } else {
+        let valorMasPositivo = EPS;
+        for(let j=0;j<total;j++){
+          if(tabla[m][j] > valorMasPositivo){
+            valorMasPositivo = tabla[m][j];
+            colPivote = j;
+          }
+        }
+      }
+
+      if(colPivote === -1){
+        break; 
+      }
+
+      let filaPivote = -1;
+      let razonMin = Infinity;
+
+      for(let i=0;i<m;i++){
+        if(tabla[i][colPivote] > EPS){
+          let razon = tabla[i][total] / tabla[i][colPivote];
+          if(razon < razonMin){
+            razonMin = razon;
+            filaPivote = i;
+          }
+        }
+      }
+
+      if(filaPivote === -1){
+        html += '<div class="card error">El problema no está acotado (Solución No Acotada). Revisa los signos de las restricciones.</div>';
+        document.getElementById("resultado").innerHTML = html;
+        return;
+      }
+
+      let pivote = tabla[filaPivote][colPivote];
+
+      for(let j=0;j<=total;j++){
+        tabla[filaPivote][j] = tabla[filaPivote][j] / pivote;
+      }
+
+      for(let i=0;i<=m;i++){
+        if(i !== filaPivote){
+          let factor = tabla[i][colPivote];
+          for(let j=0;j<=total;j++){
+            tabla[i][j] = tabla[i][j] - factor * tabla[filaPivote][j];
+          }
+        }
+      }
+
+      base[filaPivote] = variables[colPivote];
+      html += tablaHTML(tabla, variables, base, "Iteración "+iteracion);
+      iteracion++;
+    }
+
+    let valores = {};
+    for(let v of variables){
+      valores[v] = 0;
+    }
+
+    for(let i=0;i<m;i++){
+      valores[base[i]] = tabla[i][total];
+    }
+
+    let zFinal = 0;
+    let sustitucion = "Z = ";
+
+    for(let i=0;i<n;i++){
+      let xi = valores["X"+(i+1)] || 0;
+      zFinal += cOriginal[i] * xi;
+      sustitucion += cOriginal[i] + "(" + formato(xi) + ")";
+      if(i<n-1) sustitucion += " + ";
+    }
+
+    let noFactible = false;
+    for(let a of artificiales){
+      if((valores[a] || 0) > EPS){
+        noFactible = true;
+      }
+    }
+
+    html += '<div class="card">';
+    html += '<h2>Reporte del Estado Óptimo</h2>';
+
+    if(noFactible){
+      html += '<p class="error">El problema no tiene solución factible (Espacio vacío). Al menos una variable artificial es mayor a cero.</p>';
+    }else{
+      html += '<p class="ok">¡Solución Óptima Encontrada con Éxito!</p>';
+    }
+
+    // DESGLOSE SOLICITADO: Determinantes / Variables de Decisión
+    html += '<h3>Variables Determinantes (Decisión)</h3>';
+    html += '<div style="display: flex; flex-wrap: wrap; justify-content: space-around; margin: 15px 0;">';
+    for(let i=0;i<n;i++){
+      let valX = valores["X"+(i+1)] || 0;
+      html += '<p style="font-size: 1.2rem; background: rgba(255,255,255,0.05); padding: 10px 20px; border-radius: 8px; border: 1px solid #5d4037;"><b>X<sub style="font-size: 0.8em;">'+(i+1)+'</sub></b> = <span class="ok">'+formato(valX)+'</span></p>';
+    }
+    html += '</div>';
+
+    // Desglose del resto de variables del sistema
+    html += '<h3>Variables del Sistema (Holgura / Exceso / Artificiales)</h3>';
+    html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 15px 0;">';
+    for(let v of variables){
+      if(!v.startsWith("X")){
+        html += '<p style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 6px; text-align: center;"><b>'+v+'</b> = '+formato(valores[v] || 0)+'</p>';
+      }
+    }
+    html += '</div>';
+
+    // FUNCIÓN OBJETIVO Y SU SUSTITUCIÓN
+    html += '<h3>Evaluación de la Función Objetivo</h3>';
+    html += '<p style="font-family: monospace; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; font-size: 1.1rem; border: 1px solid #1565c0;">'+sustitucion+'</p>';
+    html += '<p class="ok" style="font-size: 1.6rem; text-align: center; margin-top: 20px; border-top: 2px dashed #4caf50; padding-top: 15px;">Valor de Z óptimo = '+formato(zFinal)+'</p>';
+    html += '</div>';
+
+    document.getElementById("resultado").innerHTML = html;
+
+  }catch(error){
+    document.getElementById("resultado").innerHTML =
+    '<div class="card error">Error Crítico: '+error.message+'</div>';
+  }
+}
+
+generarCampos();
+</script>
+
+</body>
+</html>

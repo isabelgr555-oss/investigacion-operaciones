@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Método de Transbordo / Transporte</title>
+<style>
+    body{
+        margin:0;
+        font-family: Arial, sans-serif;
+        background:#121212;
+        color:#f3f0ea;
+    }
+    header{
+        background:linear-gradient(135deg,#0b1320,#3b2f2f,#1f4e5f);
+        padding:25px;
+        text-align:center;
+    }
+    h1{margin:0;color:#f5f5f5;}
+    .container{
+        width:92%;
+        margin:25px auto;
+    }
+    .card{
+        background:#1e1e1e;
+        border:1px solid #4a3b32;
+        border-radius:14px;
+        padding:20px;
+        margin-bottom:20px;
+        box-shadow:0 0 12px rgba(0,0,0,.4);
+    }
+    input,select,button{
+        padding:9px;
+        border-radius:8px;
+        border:1px solid #6b5b4b;
+        margin:5px;
+    }
+    input,select{
+        background:#2b2b2b;
+        color:white;
+    }
+    button{
+        background:#1f4e5f;
+        color:white;
+        cursor:pointer;
+        font-weight:bold;
+    }
+    button:hover{background:#276b82;}
+    table{
+        border-collapse:collapse;
+        width:100%;
+        margin-top:15px;
+    }
+    th,td{
+        border:1px solid #6b5b4b;
+        padding:8px;
+        text-align:center;
+    }
+    th{
+        background:#3b2f2f;
+    }
+    .result{
+        background:#101820;
+        border-left:5px solid #1f8a9e;
+        padding:15px;
+        border-radius:10px;
+        margin-top:15px;
+    }
+    .ok{color:#7CFC98;font-weight:bold;}
+    .bad{color:#ffcc66;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Método de Transbordo / Transporte</h1>
+    <p>Balanceo, Vogel, Stepping Stone y solución óptima</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+    <h2>1. Planteamiento del problema</h2>
+    <label>Tipo de problema:</label>
+    <select id="tipo">
+        <option value="min">Minimización</option>
+        <option value="max">Maximización</option>
+    </select>
+
+    <label>Orígenes:</label>
+    <input type="number" id="origenes" min="1" value="3">
+
+    <label>Destinos:</label>
+    <input type="number" id="destinos" min="1" value="3">
+
+    <button onclick="crearTabla()">Crear tabla</button>
+</div>
+
+<div class="card" id="tablaDatos"></div>
+
+<div class="card">
+    <button onclick="resolver()">Resolver problema</button>
+</div>
+
+<div class="card">
+    <h2>Resultados paso a paso</h2>
+    <div id="salida"></div>
+</div>
+
+</div>
+
+<script>
+let m=0,n=0;
+
+function crearTabla(){
+    m = parseInt(document.getElementById("origenes").value);
+    n = parseInt(document.getElementById("destinos").value);
+
+    let html = "<h2>Costos, ofertas y demandas</h2>";
+    html += "<table><tr><th>Origen / Destino</th>";
+
+    for(let j=0;j<n;j++){
+        html += `<th>D${j+1}</th>`;
+    }
+
+    html += "<th>Oferta</th></tr>";
+
+    for(let i=0;i<m;i++){
+        html += `<tr><th>O${i+1}</th>`;
+        for(let j=0;j<n;j++){
+            html += `<td><input type="number" id="c_${i}_${j}" value="0"></td>`;
+        }
+        html += `<td><input type="number" id="of_${i}" value="0"></td></tr>`;
+    }
+
+    html += "<tr><th>Demanda</th>";
+    for(let j=0;j<n;j++){
+        html += `<td><input type="number" id="de_${j}" value="0"></td>`;
+    }
+    html += "<td></td></tr></table>";
+
+    document.getElementById("tablaDatos").innerHTML = html;
+}
+
+function leerDatos(){
+    let costos=[], oferta=[], demanda=[];
+
+    for(let i=0;i<m;i++){
+        costos[i]=[];
+        for(let j=0;j<n;j++){
+            costos[i][j]=parseFloat(document.getElementById(`c_${i}_${j}`).value);
+        }
+        oferta[i]=parseFloat(document.getElementById(`of_${i}`).value);
+    }
+
+    for(let j=0;j<n;j++){
+        demanda[j]=parseFloat(document.getElementById(`de_${j}`).value);
+    }
+
+    return {costos,oferta,demanda};
+}
+
+function balancear(costos, oferta, demanda){
+    let ofertaTotal = oferta.reduce((a,b)=>a+b,0);
+    let demandaTotal = demanda.reduce((a,b)=>a+b,0);
+    let mensaje = "";
+
+    if(ofertaTotal === demandaTotal){
+        mensaje = `<p class="ok">El problema está balanceado.</p>`;
+    }else if(ofertaTotal > demandaTotal){
+        let dif = ofertaTotal - demandaTotal;
+        demanda.push(dif);
+        for(let i=0;i<costos.length;i++){
+            costos[i].push(0);
+        }
+        mensaje = `<p class="bad">Oferta mayor que demanda. Se agregó un destino ficticio con demanda ${dif} y costos 0.</p>`;
+    }else{
+        let dif = demandaTotal - ofertaTotal;
+        oferta.push(dif);
+        let nuevaFila = [];
+        for(let j=0;j<demanda.length;j++){
+            nuevaFila.push(0);
+        }
+        costos.push(nuevaFila);
+        mensaje = `<p class="bad">Demanda mayor que oferta. Se agregó un origen ficticio con oferta ${dif} y costos 0.</p>`;
+    }
+
+    return {costos,oferta,demanda,mensaje};
+}
+
+function vogel(costos, oferta, demanda, tipo){
+    let rows = oferta.length;
+    let cols = demanda.length;
+    let asign = Array.from({length:rows},()=>Array(cols).fill(0));
+    let activeR = Array(rows).fill(true);
+    let activeC = Array(cols).fill(true);
+    let pasos = [];
+
+    let ofertaRest = [...oferta];
+    let demandaRest = [...demanda];
+
+    while(activeR.some(x=>x) && activeC.some(x=>x)){
+        let mejorPenal = -Infinity;
+        let elegido = null;
+
+        for(let i=0;i<rows;i++){
+            if(!activeR[i]) continue;
+            let vals=[];
+            for(let j=0;j<cols;j++){
+                if(activeC[j]) vals.push(costos[i][j]);
+            }
+            vals.sort((a,b)=> tipo==="min" ? a-b : b-a);
+            let pen = vals.length>1 ? Math.abs(vals[1]-vals[0]) : vals[0];
+            if(pen > mejorPenal){
+                mejorPenal = pen;
+                elegido = {tipo:"fila", index:i};
+            }
+        }
+
+        for(let j=0;j<cols;j++){
+            if(!activeC[j]) continue;
+            let vals=[];
+            for(let i=0;i<rows;i++){
+                if(activeR[i]) vals.push(costos[i][j]);
+            }
+            vals.sort((a,b)=> tipo==="min" ? a-b : b-a);
+            let pen = vals.length>1 ? Math.abs(vals[1]-vals[0]) : vals[0];
+            if(pen > mejorPenal){
+                mejorPenal = pen;
+                elegido = {tipo:"col", index:j};
+            }
+        }
+
+        let celda = null;
+
+        if(elegido.tipo==="fila"){
+            let i = elegido.index;
+            let mejor = tipo==="min" ? Infinity : -Infinity;
+            for(let j=0;j<cols;j++){
+                if(activeC[j]){
+                    if((tipo==="min" && costos[i][j]<mejor) || (tipo==="max" && costos[i][j]>mejor)){
+                        mejor = costos[i][j];
+                        celda = {i,j};
+                    }
+                }
+            }
+        }else{
+            let j = elegido.index;
+            let mejor = tipo==="min" ? Infinity : -Infinity;
+            for(let i=0;i<rows;i++){
+                if(activeR[i]){
+                    if((tipo==="min" && costos[i][j]<mejor) || (tipo==="max" && costos[i][j]>mejor)){
+                        mejor = costos[i][j];
+                        celda = {i,j};
+                    }
+                }
+            }
+        }
+
+        let x = Math.min(ofertaRest[celda.i], demandaRest[celda.j]);
+        asign[celda.i][celda.j] = x;
+
+        pasos.push(`Se asigna ${x} en O${celda.i+1} → D${celda.j+1}.`);
+
+        ofertaRest[celda.i] -= x;
+        demandaRest[celda.j] -= x;
+
+        if(ofertaRest[celda.i] === 0) activeR[celda.i] = false;
+        if(demandaRest[celda.j] === 0) activeC[celda.j] = false;
+    }
+
+    return {asign,pasos};
+}
+
+function costoTotal(asign,costos){
+    let total=0;
+    for(let i=0;i<asign.length;i++){
+        for(let j=0;j<asign[0].length;j++){
+            total += asign[i][j]*costos[i][j];
+        }
+    }
+    return total;
+}
+
+function obtenerBasicas(asign){
+    let basicas=[];
+    for(let i=0;i<asign.length;i++){
+        for(let j=0;j<asign[0].length;j++){
+            if(asign[i][j] > 0){
+                basicas.push([i,j]);
+            }
+        }
+    }
+    return basicas;
+}
+
+function modi(costos, asign, tipo){
+    let rows=costos.length, cols=costos[0].length;
+    let u=Array(rows).fill(null);
+    let v=Array(cols).fill(null);
+    u[0]=0;
+
+    let cambio=true;
+    while(cambio){
+        cambio=false;
+        for(let [i,j] of obtenerBasicas(asign)){
+            if(u[i]!==null && v[j]===null){
+                v[j]=costos[i][j]-u[i];
+                cambio=true;
+            }else if(v[j]!==null && u[i]===null){
+                u[i]=costos[i][j]-v[j];
+                cambio=true;
+            }
+        }
+    }
+
+    for(let i=0;i<rows;i++) if(u[i]===null) u[i]=0;
+    for(let j=0;j<cols;j++) if(v[j]===null) v[j]=0;
+
+    let deltas=[];
+    let mejor = null;
+
+    for(let i=0;i<rows;i++){
+        deltas[i]=[];
+        for(let j=0;j<cols;j++){
+            if(asign[i][j]===0){
+                deltas[i][j]=costos[i][j]-(u[i]+v[j]);
+
+                if(tipo==="min"){
+                    if(deltas[i][j] < 0 && (!mejor || deltas[i][j] < mejor.valor)){
+                        mejor={i,j,valor:deltas[i][j]};
+                    }
+                }else{
+                    if(deltas[i][j] > 0 && (!mejor || deltas[i][j] > mejor.valor)){
+                        mejor={i,j,valor:deltas[i][j]};
+                    }
+                }
+            }else{
+                deltas[i][j]="-";
+            }
+        }
+    }
+
+    return {u,v,deltas,mejor};
+}
+
+function encontrarCiclo(asign, start){
+    let rows=asign.length, cols=asign[0].length;
+    let basicas=obtenerBasicas(asign);
+    basicas.push([start.i,start.j]);
+
+    function dfs(path, moverFila){
+        let actual = path[path.length-1];
+
+        if(path.length>=4){
+            if(actual.i===start.i && actual.j===start.j){
+                return path;
+            }
+        }
+
+        let candidatos = basicas.filter(([i,j])=>{
+            if(moverFila){
+                return i===actual.i && !(i===actual.i && j===actual.j);
+            }else{
+                return j===actual.j && !(i===actual.i && j===actual.j);
+            }
+        });
+
+        for(let [i,j] of candidatos){
+            let repetido = path.some(p=>p.i===i && p.j===j);
+            let esInicio = i===start.i && j===start.j;
+
+            if(repetido && !esInicio) continue;
+            if(esInicio && path.length<4) continue;
+
+            let r = dfs([...path,{i,j}], !moverFila);
+            if(r) return r;
+        }
+
+        return null;
+    }
+
+    return dfs([{i:start.i,j:start.j}], true) || dfs([{i:start.i,j:start.j}], false);
+}
+
+function optimizar(costos, asign, tipo){
+    let iteraciones=[];
+    let limite=30;
+
+    while(limite-- > 0){
+        let prueba = modi(costos, asign, tipo);
+
+        iteraciones.push({
+            deltas: prueba.deltas,
+            mejor: prueba.mejor,
+            costo: costoTotal(asign,costos)
+        });
+
+        if(!prueba.mejor) break;
+
+        let ciclo = encontrarCiclo(asign, prueba.mejor);
+        if(!ciclo) break;
+
+        ciclo.pop();
+
+        let negativos=[];
+        for(let k=1;k<ciclo.length;k+=2){
+            negativos.push(asign[ciclo[k].i][ciclo[k].j]);
+        }
+
+        let theta = Math.min(...negativos);
+
+        for(let k=0;k<ciclo.length;k++){
+            let c = ciclo[k];
+            if(k%2===0){
+                asign[c.i][c.j] += theta;
+            }else{
+                asign[c.i][c.j] -= theta;
+            }
+        }
+    }
+
+    return {asign,iteraciones};
+}
+
+function tablaAsignacion(asign,costos){
+    let html="<table><tr><th></th>";
+    for(let j=0;j<asign[0].length;j++) html += `<th>D${j+1}</th>`;
+    html+="</tr>";
+
+    for(let i=0;i<asign.length;i++){
+        html += `<tr><th>O${i+1}</th>`;
+        for(let j=0;j<asign[0].length;j++){
+            html += `<td>${asign[i][j]} <br><small>Costo: ${costos[i][j]}</small></td>`;
+        }
+        html += "</tr>";
+    }
+
+    html += "</table>";
+    return html;
+}
+
+function tablaDeltas(deltas){
+    let html="<table><tr><th></th>";
+    for(let j=0;j<deltas[0].length;j++) html += `<th>D${j+1}</th>`;
+    html+="</tr>";
+
+    for(let i=0;i<deltas.length;i++){
+        html += `<tr><th>O${i+1}</th>`;
+        for(let j=0;j<deltas[0].length;j++){
+            html += `<td>${deltas[i][j]}</td>`;
+        }
+        html += "</tr>";
+    }
+
+    html += "</table>";
+    return html;
+}
+
+function resolver(){
+    let tipo = document.getElementById("tipo").value;
+    let datos = leerDatos();
+
+    let balance = balancear(datos.costos, datos.oferta, datos.demanda);
+
+    let inicial = vogel(balance.costos, balance.oferta, balance.demanda, tipo);
+
+    let costoInicial = costoTotal(inicial.asign, balance.costos);
+
+    let optimo = optimizar(balance.costos, inicial.asign, tipo);
+
+    let costoFinal = costoTotal(optimo.asign, balance.costos);
+
+    let html = "";
+
+    html += `<div class="result">
+        <h3>2. Verificación de balanceo</h3>
+        ${balance.mensaje}
+        <p>Oferta total y demanda total fueron revisadas antes de resolver.</p>
+    </div>`;
+
+    html += `<div class="result">
+        <h3>3. Solución inicial factible por Método de Vogel</h3>
+        <ul>${inicial.pasos.map(p=>`<li>${p}</li>`).join("")}</ul>
+        ${tablaAsignacion(inicial.asign,balance.costos)}
+        <p><b>Costo total inicial:</b> ${costoInicial}</p>
+    </div>`;
+
+    html += `<div class="result">
+        <h3>4. Prueba de optimalidad Stepping Stone / MODI</h3>`;
+
+    optimo.iteraciones.forEach((it,idx)=>{
+        html += `<h4>Iteración ${idx+1}</h4>`;
+        html += tablaDeltas(it.deltas);
+
+        if(it.mejor){
+            html += `<p class="bad">Existe mejora en la celda O${it.mejor.i+1} → D${it.mejor.j+1}, con valor ${it.mejor.valor}.</p>`;
+        }else{
+            html += `<p class="ok">No existen mejoras posibles. La solución es óptima.</p>`;
+        }
+    });
+
+    html += `</div>`;
+
+    html += `<div class="result">
+        <h3>5. Tabla óptima final</h3>
+        ${tablaAsignacion(optimo.asign,balance.costos)}
+        <h3>Resultado final</h3>
+        <p><b>${tipo==="min" ? "Costo mínimo total" : "Ganancia máxima total"}:</b> ${costoFinal}</p>
+    </div>`;
+
+    document.getElementById("salida").innerHTML = html;
+}
+
+crearTabla();
+</script>
+
+</body>
+</html>

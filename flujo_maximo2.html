@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Flujo Máximo - Edmonds-Karp</title>
+
+<style>
+/* --- 1. Base y Paleta de Colores (Oscuro y Cyberpunk Elegante) --- */
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #0f172a; /* Fondo Negro Principal */
+    color: #e2e8f0; /* Texto claro */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+header {
+    background: linear-gradient(135deg, #090d16, #1e3a5f); /* Negro a Azul Rey */
+    color: white;
+    text-align: center;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    border-bottom: 2px solid #3f2a1d; /* Detalle en Café Oscuro */
+}
+
+header h1 {
+    margin: 0;
+    font-size: 2.3em;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+header p {
+    margin: 8px 0 0 0;
+    color: #60a5fa;
+    font-weight: bold;
+}
+
+/* --- 2. Contenedores y Tarjetas Dinámicas --- */
+.container {
+    width: 95%;
+    max-width: 1400px;
+    margin: 30px auto;
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 30px;
+    flex-grow: 1;
+}
+
+.card {
+    background: #1e293b; /* Fondo tarjeta (Gris/Negro azulado) */
+    padding: 25px;
+    border-radius: 20px;
+    border: 1px solid #334155;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    border-color: #1e3a5f; /* Resalta borde en Azul Rey */
+    box-shadow: 0 15px 35px rgba(30, 58, 95, 0.4); /* Brillo Azul Rey */
+}
+
+h2, h3 {
+    color: #60a5fa; /* Títulos en tono Azul Rey Claro */
+    border-bottom: 2px solid #3f2a1d; /* Separador Café Oscuro */
+    padding-bottom: 10px;
+    margin-top: 0;
+}
+
+h3 {
+    margin-top: 25px;
+}
+
+/* --- 3. Casillas de Entrada (Inputs) Atractivas --- */
+.input-group {
+    margin-bottom: 12px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+input[type="text"],
+input[type="number"] {
+    width: 100%;
+    padding: 12px 15px;
+    background-color: #0f172a; /* Casillas con fondo negro profundo */
+    border: 2px solid #3f2a1d; /* Borde Café Oscuro */
+    border-radius: 12px;
+    color: #ffffff;
+    font-size: 15px;
+    box-sizing: border-box;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus {
+    outline: none;
+    background-color: #0b111e;
+    border-color: #3b82f6; /* Cambio a Azul Rey brillante al escribir */
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.4); /* Brillo dinámico */
+}
+
+input::placeholder {
+    color: #475569;
+}
+
+/* --- 4. Botones Estilizados --- */
+button {
+    width: 100%;
+    padding: 14px;
+    margin: 8px 0;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: background 0.3s ease, transform 0.1s ease, box-shadow 0.3s ease;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+/* Botones Principales (Azul Rey a Negro) */
+button.btn-primary {
+    background: linear-gradient(135deg, #1e3a5f, #0f172a);
+    color: white;
+    border: 1px solid #2563eb;
+}
+
+button.btn-primary:hover {
+    background: linear-gradient(135deg, #2563eb, #1e3a5f);
+    box-shadow: 0 0 15px rgba(37, 99, 235, 0.4);
+}
+
+/* Botón de Limpieza (Café Oscuro) */
+button.btn-reset {
+    background: linear-gradient(135deg, #3f2a1d, #1c120c);
+    color: #e2e8f0;
+    border: 1px solid #5c3d2e;
+}
+
+button.btn-reset:hover {
+    background: linear-gradient(135deg, #5c3d2e, #3f2a1d);
+    box-shadow: 0 0 15px rgba(92, 61, 46, 0.4);
+}
+
+/* Botones de la tabla */
+.btn-small {
+    width: auto;
+    padding: 6px 12px;
+    font-size: 12px;
+    margin: 0 3px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.btn-edit {
+    background-color: #1e3a5f;
+    color: white;
+}
+.btn-edit:hover { background-color: #2563eb; }
+
+.btn-delete {
+    background-color: #5c2c2c;
+    color: white;
+}
+.btn-delete:hover { background-color: #991b1b; }
+
+/* --- 5. Red Dibujada y Resultados --- */
+#graph {
+    width: 100%;
+    height: 480px;
+    background: #090d16; /* Fondo Negro para la red */
+    border: 2px solid #3f2a1d; /* Marco Café Oscuro */
+    border-radius: 20px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+}
+
+.result {
+    margin-top: 20px;
+    background: #090d16;
+    color: #34d399; /* Texto verde esmeralda estilo consola */
+    padding: 20px;
+    border-radius: 15px;
+    border: 1px solid #1e3a5f;
+    font-family: 'Consolas', 'Courier New', monospace;
+    white-space: pre-line;
+    line-height: 1.6;
+    max-height: 350px;
+    overflow-y: auto;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+}
+
+/* --- 6. Tablas y Notas --- */
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 15px;
+    font-size: 14px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #3f2a1d;
+}
+
+th, td {
+    padding: 12px;
+    text-align: center;
+    border-bottom: 1px solid #334155;
+}
+
+th {
+    background-color: #1e3a5f; /* Encabezado Azul Rey */
+    color: white;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+td {
+    background-color: #111827;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+tr:nth-child(even) td {
+    background-color: #151f32; /* Fila cebra sutil */
+}
+
+.note {
+    background-color: #271a12; /* Fondo café muy oscuro */
+    color: #cbd5e1;
+    padding: 15px;
+    border-left: 5px solid #1e3a5f; /* Acento Azul Rey */
+    border-radius: 10px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    line-height: 1.4;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Modelo de Flujo Máximo</h1>
+    <p>Algoritmo de Edmonds-Karp</p>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Datos de la red</h2>
+
+        <div class="note">
+            Ingresa los nodos y capacidades. Puedes editar o eliminar conexiones en tiempo real sin reiniciar el grafo.
+        </div>
+
+        <div class="input-group">
+            <label>Nodo origen (Source):</label>
+            <input type="text" id="source" placeholder="Ejemplo: A">
+        </div>
+
+        <div class="input-group">
+            <label>Nodo destino (Sink):</label>
+            <input type="text" id="sink" placeholder="Ejemplo: F">
+        </div>
+
+        <h3>Agregar conexión</h3>
+
+        <div class="input-group">
+            <label>Nodo inicial:</label>
+            <input type="text" id="from" placeholder="Desde (ej. A)">
+        </div>
+        <div class="input-group">
+            <label>Nodo final:</label>
+            <input type="text" id="to" placeholder="Hacia (ej. B)">
+        </div>
+        <div class="input-group">
+            <label>Capacidad del arco:</label>
+            <input type="number" id="capacity" placeholder="Capacidad (ej. 10)">
+        </div>
+
+        <button class="btn-primary" onclick="addEdge()">Agregar arco</button>
+        <button class="btn-primary" style="background: linear-gradient(135deg, #2563eb, #1e3a5f);" onclick="solveMaxFlow()">Calcular flujo máximo</button>
+        <button class="btn-reset" onclick="resetAll()">Limpiar toda la red</button>
+
+        <h3>Conexiones agregadas</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>De</th>
+                    <th>A</th>
+                    <th>Cap.</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="edgeTable"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Red dibujada</h2>
+        <svg id="graph"></svg>
+
+        <div class="result" id="result">
+            &gt;_ Aquí aparecerá el procedimiento detallado paso a paso y el resultado final...
+        </div>
+    </div>
+
+</div>
+
+<script>
+let edges = [];
+let nodes = [];
+
+function addEdge() {
+    let from = document.getElementById("from").value.trim().toUpperCase();
+    let to = document.getElementById("to").value.trim().toUpperCase();
+    let capacity = Number(document.getElementById("capacity").value);
+
+    if (!from || !to || capacity <= 0) {
+        alert("Ingresa datos válidos.");
+        return;
+    }
+
+    edges.push({ from, to, capacity });
+
+    rebuildNodes();
+    updateTable();
+    drawGraph();
+
+    document.getElementById("from").value = "";
+    document.getElementById("to").value = "";
+    document.getElementById("capacity").value = "";
+}
+
+function updateTable() {
+    let table = document.getElementById("edgeTable");
+    table.innerHTML = "";
+
+    edges.forEach((edge, index) => {
+        table.innerHTML += `
+        <tr>
+            <td style="font-weight: bold; color: #60a5fa;">${edge.from}</td>
+            <td style="font-weight: bold; color: #60a5fa;">${edge.to}</td>
+            <td style="color: #34d399;">${edge.capacity}</td>
+            <td>
+                <button class="btn-small btn-edit" onclick="editEdge(${index})">Editar</button>
+                <button class="btn-small btn-delete" onclick="deleteEdge(${index})">Eliminar</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function editEdge(index) {
+    let edge = edges[index];
+
+    let from = prompt("Nuevo nodo inicial:", edge.from);
+    if (from === null) return;
+
+    let to = prompt("Nuevo nodo final:", edge.to);
+    if (to === null) return;
+
+    let capacity = prompt("Nueva capacidad:", edge.capacity);
+    if (capacity === null) return;
+
+    from = from.trim().toUpperCase();
+    to = to.trim().toUpperCase();
+    capacity = Number(capacity);
+
+    if (!from || !to || capacity <= 0) {
+        alert("Datos inválidos.");
+        return;
+    }
+
+    edges[index] = { from, to, capacity };
+
+    rebuildNodes();
+    updateTable();
+    drawGraph();
+}
+
+function deleteEdge(index) {
+    if (confirm("¿Eliminar esta conexión?")) {
+        edges.splice(index, 1);
+        rebuildNodes();
+        updateTable();
+        drawGraph();
+    }
+}
+
+function rebuildNodes() {
+    nodes = [];
+    edges.forEach(edge => {
+        if (!nodes.includes(edge.from)) nodes.push(edge.from);
+        if (!nodes.includes(edge.to)) nodes.push(edge.to);
+    });
+}
+
+function getNodeLevels(source) {
+    let levels = {};
+    let queue = [source];
+    levels[source] = 0;
+
+    while (queue.length > 0) {
+        let current = queue.shift();
+
+        edges.forEach(edge => {
+            if (edge.from === current && levels[edge.to] === undefined) {
+                levels[edge.to] = levels[current] + 1;
+                queue.push(edge.to);
+            }
+        });
+    }
+
+    nodes.forEach(node => {
+        if (levels[node] === undefined) {
+            levels[node] = 0;
+        }
+    });
+
+    return levels;
+}
+
+function drawGraph() {
+    let svg = document.getElementById("graph");
+    svg.innerHTML = "";
+
+    if (nodes.length === 0) return;
+
+    let source = document.getElementById("source").value.trim().toUpperCase();
+    if (!source || !nodes.includes(source)) {
+        source = nodes[0];
+    }
+
+    let width = svg.clientWidth;
+    let height = svg.clientHeight;
+
+    let levels = getNodeLevels(source);
+    let grouped = {};
+
+    nodes.forEach(node => {
+        let level = levels[node];
+        if (!grouped[level]) grouped[level] = [];
+        grouped[level].push(node);
+    });
+
+    let levelKeys = Object.keys(grouped).map(Number).sort((a,b) => a-b);
+    let maxLevel = Math.max(...levelKeys);
+
+    let positions = {};
+    let marginX = 70;
+    let marginY = 60;
+
+    levelKeys.forEach(level => {
+        let group = grouped[level];
+        let x = marginX + (level / Math.max(maxLevel,1)) * (width - 2 * marginX);
+
+        group.forEach((node, i) => {
+            let y = marginY + ((i + 1) / (group.length + 1)) * (height - 2 * marginY);
+            positions[node] = { x, y };
+        });
+    });
+
+    let defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    // Flecha adaptada a los colores oscuros de la app
+    defs.innerHTML = `
+        <marker id="arrow" markerWidth="10" markerHeight="10"
+            refX="23" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#3b82f6"/>
+        </marker>`;
+    svg.appendChild(defs);
+
+    edges.forEach(edge => {
+        let start = positions[edge.from];
+        let end = positions[edge.to];
+
+        if (!start || !end) return;
+
+        // Líneas principales del Grafo (Azul Rey suave)
+        let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", start.x);
+        line.setAttribute("y1", start.y);
+        line.setAttribute("x2", end.x);
+        line.setAttribute("y2", end.y);
+        line.setAttribute("stroke", "#1e3a5f");
+        line.setAttribute("stroke-width", "3");
+        line.setAttribute("marker-end", "url(#arrow)");
+        svg.appendChild(line);
+
+        let midX = (start.x + end.x) / 2;
+        let midY = (start.y + end.y) / 2;
+
+        // Fondo de etiqueta (Negro)
+        let bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        bg.setAttribute("x", midX - 18);
+        bg.setAttribute("y", midY - 11);
+        bg.setAttribute("width", 36);
+        bg.setAttribute("height", 22);
+        bg.setAttribute("rx", 6);
+        bg.setAttribute("fill", "#090d16");
+        bg.setAttribute("stroke", "#3f2a1d");
+        bg.setAttribute("stroke-width", "1");
+        svg.appendChild(bg);
+
+        // Texto de Capacidad (Claro)
+        let text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", midX);
+        text.setAttribute("y", midY + 5);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("font-size", "13");
+        text.setAttribute("font-weight", "bold");
+        text.setAttribute("fill", "#60a5fa");
+        text.textContent = edge.capacity;
+        svg.appendChild(text);
+    });
+
+    nodes.forEach(node => {
+        let pos = positions[node];
+
+        // Esferas de los Nodos (Cuerpo Café Oscuro con borde Azul Rey)
+        let circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", pos.x);
+        circle.setAttribute("cy", pos.y);
+        circle.setAttribute("r", 24);
+        circle.setAttribute("fill", "#3f2a1d");
+        circle.setAttribute("stroke", "#2563eb");
+        circle.setAttribute("stroke-width", "3");
+        svg.appendChild(circle);
+
+        // Letras de los nodos
+        let label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", pos.x);
+        label.setAttribute("y", pos.y + 6);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("fill", "#ffffff");
+        label.setAttribute("font-size", "16");
+        label.setAttribute("font-weight", "bold");
+        label.textContent = node;
+        svg.appendChild(label);
+    });
+}
+
+function solveMaxFlow() {
+    let source = document.getElementById("source").value.trim().toUpperCase();
+    let sink = document.getElementById("sink").value.trim().toUpperCase();
+
+    if (!source || !sink) {
+        alert("Ingresa origen y destino.");
+        return;
+    }
+
+    if (!nodes.includes(source) || !nodes.includes(sink)) {
+        alert("El origen o destino no existe.");
+        return;
+    }
+
+    let residual = {};
+    let flow = {};
+
+    nodes.forEach(n => {
+        residual[n] = {};
+        flow[n] = {};
+    });
+
+    edges.forEach(edge => {
+        if (residual[edge.from][edge.to] === undefined) residual[edge.from][edge.to] = 0;
+        residual[edge.from][edge.to] += edge.capacity;
+
+        if (residual[edge.to][edge.from] === undefined) residual[edge.to][edge.from] = 0;
+
+        if (flow[edge.from][edge.to] === undefined) flow[edge.from][edge.to] = 0;
+    });
+
+    let maxFlow = 0;
+    let steps = ">_ INICIANDO ALGORITMO EDMONDS-KARP\n\n";
+    let iteration = 1;
+
+    while (true) {
+        let parent = {};
+        let visited = new Set();
+        let queue = [source];
+
+        visited.add(source);
+
+        while (queue.length > 0) {
+            let current = queue.shift();
+
+            for (let neighbor in residual[current]) {
+                if (!visited.has(neighbor) && residual[current][neighbor] > 0) {
+                    visited.add(neighbor);
+                    parent[neighbor] = current;
+                    queue.push(neighbor);
+
+                    if (neighbor === sink) break;
+                }
+            }
+        }
+
+        if (!visited.has(sink)) break;
+
+        let path = [];
+        let pathFlow = Infinity;
+        let current = sink;
+
+        while (current !== source) {
+            let prev = parent[current];
+            path.unshift(current);
+            pathFlow = Math.min(pathFlow, residual[prev][current]);
+            current = prev;
+        }
+
+        path.unshift(source);
+        current = sink;
+
+        while (current !== source) {
+            let prev = parent[current];
+
+            residual[prev][current] -= pathFlow;
+            residual[current][prev] += pathFlow;
+
+            if (flow[prev][current] !== undefined) {
+                flow[prev][current] += pathFlow;
+            } else {
+                flow[current][prev] -= pathFlow;
+            }
+
+            current = prev;
+        }
+
+        maxFlow += pathFlow;
+
+        steps += `[Iteración ${iteration}]\n`;
+        steps += ` Cam. aumentado : ${path.join(" → ")}\n`;
+        steps += ` Cap. de cuello : ${pathFlow}\n`;
+        steps += ` Flujo acumulado: ${maxFlow}\n\n`;
+
+        iteration++;
+    }
+
+    steps += `=====================================\n`;
+    steps += `RESULTADO FINAL\n`;
+    steps += `=====================================\n`;
+    steps += `✔ Flujo máximo total calculado = ${maxFlow}\n\n`;
+    steps += `Flujo optimizado por arco:\n`;
+
+    edges.forEach(edge => {
+        let used = flow[edge.from][edge.to] || 0;
+        steps += `  • ${edge.from} → ${edge.to}: ${used} / ${edge.capacity}\n`;
+    });
+
+    steps += `\n[Info] Proceso terminado. No existen más rutas con capacidad residual de ${source} a ${sink}.`;
+
+    document.getElementById("result").textContent = steps;
+}
+
+function resetAll() {
+    if (confirm("¿Seguro que deseas borrar toda la red?")) {
+        edges = [];
+        nodes = [];
+
+        document.getElementById("source").value = "";
+        document.getElementById("sink").value = "";
+        document.getElementById("from").value = "";
+        document.getElementById("to").value = "";
+        document.getElementById("capacity").value = "";
+        document.getElementById("edgeTable").innerHTML = "";
+        document.getElementById("graph").innerHTML = "";
+        document.getElementById("result").textContent =
+            ">_ Aquí aparecerá el procedimiento detallado paso a paso y el resultado final...";
+    }
+}
+</script>
+
+</body>
+</html>

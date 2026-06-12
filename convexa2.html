@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Programación Convexa Nativa</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+        }
+
+        /* Paleta Principal: Fondo Negro Puro con un sutil degradado a café muy oscuro */
+        body {
+            background: radial-gradient(circle at top, #1c110b, #000000 80%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 20px 40px 20px;
+        }
+
+        /* Títulos en Azul Rey Vibrante con efecto de iluminación */
+        header h1 {
+            font-size: 42px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #4169e1; /* Azul Rey */
+            margin-bottom: 12px;
+            text-shadow: 0 0 20px rgba(65, 105, 225, 0.5);
+        }
+
+        header p {
+            color: #8a7a71; /* Tono café cenizo */
+            font-size: 16px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        /* Tarjetas con base Café Oscuro Profundo y bordes estilizados en Azul Rey */
+        .card {
+            background: #17110d; /* Café muy oscuro */
+            border: 1px solid rgba(65, 105, 225, 0.25);
+            padding: 35px;
+            border-radius: 20px;
+            margin-bottom: 35px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(65, 105, 225, 0.5);
+            box-shadow: 0 15px 40px rgba(65, 105, 225, 0.1);
+        }
+
+        h2 {
+            color: #4169e1; /* Azul Rey */
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Insignias de ayuda visual en tono café cálido */
+        .formula {
+            font-size: 14px;
+            color: #d4a373; /* Café claro/arena para contraste */
+            margin-bottom: 20px;
+            background: #261c14; /* Café oscuro */
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: inline-block;
+            border-left: 3px solid #4169e1;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Cajas de inputs integradas al fondo oscuro */
+        .inputs-box {
+            background: #0d0a08; /* Negro/Café extremo */
+            padding: 25px;
+            border-radius: 14px;
+            margin-top: 15px;
+            border: 1px solid rgba(138, 122, 113, 0.1);
+        }
+
+        h3 {
+            font-size: 15px;
+            color: #a39185;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Inputs y Selects rediseñados: Negros con bordes café oscuro que brillan en Azul Rey al hacer foco */
+        input, select {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            background: #120e0b; /* Café/Negro mate */
+            color: #ffffff;
+            border: 1px solid #362920; /* Café Intermedio */
+            margin: 5px 0;
+            transition: all 0.25s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4169e1; /* Azul Rey */
+            background: #17110d;
+            box-shadow: 0 0 10px rgba(65, 105, 225, 0.3);
+        }
+
+        /* Botones Sólidos en Azul Rey con transiciones dinámicas */
+        button {
+            padding: 12px 28px;
+            background: #4169e1; /* Azul Rey */
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 15px;
+            box-shadow: 0 4px 12px rgba(65, 105, 225, 0.3);
+        }
+
+        button:hover {
+            background: #5a7fee;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(65, 105, 225, 0.5);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Bloques de Resultados estilizados */
+        .resultado {
+            margin-top: 25px;
+            padding: 20px;
+            background: #0d0a08;
+            border-radius: 10px;
+            border-left: 4px solid #4169e1; /* Azul Rey */
+            font-size: 16px;
+            line-height: 1.6;
+            color: #e2e8f0;
+        }
+
+        .resultado b {
+            color: #4169e1;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        /* Contenedores de Canvas integrados al esquema Negro/Azul */
+        .canvas-container {
+            margin-top: 25px;
+            text-align: center;
+            background: #000000; /* Fondo Negro Puro */
+            padding: 15px;
+            border-radius: 16px;
+            border: 1px solid #261c14;
+            display: inline-block;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
+        }
+
+        canvas {
+            background: #050508; /* Negro con sutil tinte azul */
+            border-radius: 8px;
+            display: block;
+        }
+
+        /* Ajuste específico para etiquetas dinámicas de Lagrange */
+        #wrapperLagrange label {
+            font-size: 15px;
+            color: #d4a373;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>PROGRAMACIÓN CONVEXA</h1>
+        <p>Optimizador Matemático Nativo — Gráficas de Precisión en Canvas</p>
+    </header>
+
+    <div class="container">
+
+        <div class="card">
+            <h2>1. Programación Convexa Sin Restricciones</h2>
+            <div class="formula">Sintaxis JavaScript. Ejemplo: x*x + y*y - 4*x</div>
+            <div class="inputs-box">
+                <h3>Función Objetivo f(x,y)</h3>
+                <input type="text" id="funcion1" style="width: 100%; max-width: 500px;" value="x*x + y*y - 4*x">
+                <br>
+                <button onclick="resolverMetodo1()">Resolver y Graficar</button>
+            </div>
+            <div id="resultado1" class="resultado">Listo para calcular.</div>
+            <div class="canvas-container">
+                <canvas id="canvas1" width="600" height="400"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>2. Optimización Con Una Restricción</h2>
+            <div class="formula">Ejemplo: f(x,y) = x*x + y*y | Restricción: x + y = 4</div>
+            <div class="inputs-box">
+                <h3>Función Objetivo f(x,y)</h3>
+                <input type="text" id="funcion2" style="width: 100%; max-width: 500px;" value="x*x + y*y">
+                <br><br>
+                <h3>Restricción g(x,y)</h3>
+                <div class="row">
+                    <input type="text" id="restriccion2_izq" style="width: 250px;" value="x + y">
+                    <select id="operador2" style="width: 90px;">
+                        <option value="=">=</option>
+                        <option value="<">&lt;</option>
+                        <option value=">">&gt;</option>
+                        <option value="<=">&lt;=</option>
+                        <option value=">=">&gt;=</option>
+                    </select>
+                    <input type="text" id="restriccion2_der" style="width: 120px;" value="4">
+                </div>
+                <br>
+                <button onclick="resolverMetodo2()">Resolver y Graficar</button>
+            </div>
+            <div id="resultado2" class="resultado">Listo para calcular.</div>
+            <div class="canvas-container">
+                <canvas id="canvas2" width="600" height="400"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>3. Método de Lagrange Avanzado (Casilleros)</h2>
+            <div class="formula">Múltiples restricciones con operadores KKT independientes</div>
+            <div class="inputs-box">
+                <h3>Función Objetivo f(x,y)</h3>
+                <input type="text" id="funcion3" style="width: 100%; max-width: 500px;" value="x*x + 2*y*y">
+                <br><br>
+                <div class="row">
+                    <label style="font-size: 15px; font-weight: bold; color: #a39185;">Cantidad de restricciones:</label>
+                    <input type="number" id="numRestricciones" min="1" max="3" value="1" style="width: 80px;">
+                    <button onclick="generarCasillerosLagrange()" style="margin: 0; padding: 10px 20px;">Configurar Casilleros</button>
+                </div>
+                <div id="wrapperLagrange" style="margin-top: 20px; display: flex; flex-direction: column; gap: 15px;"></div>
+                <br>
+                <button onclick="resolverMetodo3()">Resolver y Graficar</button>
+            </div>
+            <div id="resultado3" class="resultado">Listo para calcular.</div>
+            <div class="canvas-container">
+                <canvas id="canvas3" width="600" height="400"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* ===================================================== */
+        /* CONVERTIDOR SEGURO DE CADENAS A FUNCIONES DE JAVASCRIPT */
+        /* ===================================================== */
+        function construirFuncion(formulaTexto) {
+            let procesada = formulaTexto.toLowerCase().replace(/x\^2/g, '(x*x)').replace(/y\^2/g, '(y*y)');
+            procesada = procesada.replace(/(sin|cos|tan|log|exp|pow|sqrt)/g, 'Math.$1');
+            return new Function('x', 'y', `try { return ${procesada}; } catch(e) { return 1e9; }`);
+        }
+
+        /* ===================================================== */
+        /* ALGORITMO DE EXPLORACIÓN DE ESPACIO DE FRONTERAS */
+        /* ===================================================== */
+        function ejecutarOptimizacion(fPenalizada) {
+            let excelenteX = 0, excelenteY = 0, minF = Infinity;
+
+            for (let x = -15; x <= 15; x += 0.2) {
+                for (let y = -15; y <= 15; y += 0.2) {
+                    let val = fPenalizada(x, y);
+                    if (val < minF && !isNaN(val) && isFinite(val)) {
+                        minF = val; excelenteX = x; excelenteY = y;
+                    }
+                }
+            }
+
+            let paso = 0.05;
+            for (let i = 0; i < 60; i++) {
+                let vecinos = [
+                    {x: excelenteX + paso, y: excelenteY}, {x: excelenteX - paso, y: excelenteY},
+                    {x: excelenteX, y: excelenteY + paso}, {x: excelenteX, y: excelenteY - paso}
+                ];
+                vecinos.forEach(v => {
+                    let val = fPenalizada(v.x, v.y);
+                    if (val < minF) {
+                        minF = val; excelenteX = v.x; excelenteY = v.y;
+                    }
+                });
+                paso *= 0.95;
+            }
+
+            return { x: excelenteX, y: excelenteY };
+        }
+
+        /* ===================================================== */
+        /* PROCESAMIENTO MÉTODOS 1 Y 2 */
+        /* ===================================================== */
+        function resolverMetodo1() {
+            let resBox = document.getElementById("resultado1");
+            try {
+                let fNativa = construirFuncion(document.getElementById("funcion1").value);
+                let opt = ejecutarOptimizacion(fNativa);
+                let fOptima = fNativa(opt.x, opt.y);
+
+                resBox.innerHTML = `<b>Óptimo Encontrado:</b> X* = ${opt.x.toFixed(4)}, Y* = ${opt.y.toFixed(4)}<br><b>Valor Mínimo f(X*, Y*):</b> ${fOptima.toFixed(4)}`;
+                renderizarContornoCanvas("canvas1", fNativa, opt.x, opt.y);
+            } catch(err) {
+                resBox.innerHTML = "<span style='color:#ef4444;'>Error en la expresión matemática. revise operadores.</span>";
+            }
+        }
+
+        function resolverMetodo2() {
+            let resBox = document.getElementById("resultado2");
+            try {
+                let fNativa = construirFuncion(document.getElementById("funcion2").value);
+                let gNativa = construirFuncion(document.getElementById("restriccion2_izq").value);
+                let op = document.getElementById("operador2").value;
+                let limite = parseFloat(eval(document.getElementById("restriccion2_der").value));
+
+                let fPenalizada = function(x, y) {
+                    let fVal = fNativa(x, y);
+                    let gVal = gNativa(x, y) - limite;
+
+                    let penalizacion = 0;
+                    if (op === "=") penalizacion = Math.pow(gVal, 2);
+                    else if ((op === "<" || op === "<=") && gVal > 0) penalizacion = Math.pow(gVal, 2);
+                    else if ((op === ">" || op === ">=") && gVal < 0) penalizacion = Math.pow(gVal, 2);
+
+                    return fVal + (penalizacion * 1e6);
+                };
+
+                let opt = ejecutarOptimizacion(fPenalizada);
+                let fReal = fNativa(opt.x, opt.y);
+
+                resBox.innerHTML = `<b>Óptimo con Restricción:</b> X* = ${opt.x.toFixed(4)}, Y* = ${opt.y.toFixed(4)}<br><b>Valor de la Función Objetivo:</b> ${fReal.toFixed(4)}`;
+                renderizarContornoCanvas("canvas2", fNativa, opt.x, opt.y);
+            } catch(err) {
+                resBox.innerHTML = "<span style='color:#ef4444;'>Error al procesar la restricción.</span>";
+            }
+        }
+
+        /* ===================================================== */
+        /* MÉTODO 3: CREACIÓN DINÁMICA Y RESOLUCIÓN */
+        /* ===================================================== */
+        function generarCasillerosLagrange() {
+            let c = parseInt(document.getElementById("numRestricciones").value);
+            let wrp = document.getElementById("wrapperLagrange");
+            wrp.innerHTML = "";
+
+            let defIzq = ["x+y", "x*x + y*y", "x - y"];
+            let defDer = ["5", "9", "2"];
+
+            for (let i = 1; i <= c; i++) {
+                wrp.innerHTML += `
+                    <div class="row">
+                        <label style="font-weight: bold;">g${i}(x,y):</label>
+                        <input type="text" id="lag_izq_${i}" value="${defIzq[i-1] || 'x+y'}" style="width: 220px;">
+                        <select id="lag_op_${i}" style="width: 85px;">
+                            <option value="=">=</option>
+                            <option value="<">&lt;</option>
+                            <option value=">">&gt;</option>
+                            <option value="<=">&lt;=</option>
+                            <option value=">=">&gt;=</option>
+                        </select>
+                        <input type="text" id="lag_der_${i}" value="${defDer[i-1] || '0'}" style="width: 90px;">
+                    </div>`;
+            }
+        }
+
+        function resolverMetodo3() {
+            let resBox = document.getElementById("resultado3");
+            let c = parseInt(document.getElementById("numRestricciones").value);
+
+            try {
+                let fNativa = construirFuncion(document.getElementById("funcion3").value);
+                let restricciones = [];
+
+                for (let i = 1; i <= c; i++) {
+                    restricciones.push({
+                        fn: construirFuncion(document.getElementById(`lag_izq_${i}`).value),
+                        op: document.getElementById(`lag_op_${i}`).value,
+                        lim: parseFloat(eval(document.getElementById(`lag_der_${i}`).value))
+                    });
+                }
+
+                let fLagrangePenalizada = function(x, y) {
+                    let fVal = fNativa(x, y);
+                    let sumPenalizaciones = 0;
+
+                    restricciones.forEach(r => {
+                        let gVal = r.fn(x, y) - r.lim;
+                        if (r.op === "=") sumPenalizaciones += Math.pow(gVal, 2);
+                        else if ((r.op === "<" || r.op === "<=") && gVal > 0) sumPenalizaciones += Math.pow(gVal, 2);
+                        else if ((r.op === ">" || r.op === ">=") && gVal < 0) sumPenalizaciones += Math.pow(gVal, 2);
+                    });
+
+                    return fVal + (sumPenalizaciones * 1e6);
+                };
+
+                let opt = ejecutarOptimizacion(fLagrangePenalizada);
+                let fReal = fNativa(opt.x, opt.y);
+
+                resBox.innerHTML = `<b>Punto KKT Óptimo:</b> X* = ${opt.x.toFixed(4)}, Y* = ${opt.y.toFixed(4)}<br><b>Mínimo del Sistema:</b> ${fReal.toFixed(4)}`;
+                renderizarContornoCanvas("canvas3", fNativa, opt.x, opt.y);
+            } catch(err) {
+                resBox.innerHTML = "<span style='color:#ef4444;'>Error en los casilleros de Lagrange.</span>";
+            }
+        }
+
+        /* ===================================================== */
+        /* MOTOR GRÁFICO 2D ADAPTADO A LA NUEVA PALETA OSCURA */
+        /* ===================================================== */
+        function renderizarContornoCanvas(canvasId, fEval, cx, cy) {
+            let canvas = document.getElementById(canvasId);
+            let ctx = canvas.getContext("2d");
+            let w = canvas.width;
+            let h = canvas.height;
+
+            // Fondo negro/oscuro interno del canvas
+            ctx.fillStyle = "#050508";
+            ctx.fillRect(0, 0, w, h);
+
+            let margenIzq = 60;
+            let margenDer = 40;
+            let margenSup = 50;
+            let margenInf = 50;
+            
+            let graphW = w - margenIzq - margenDer;
+            let graphH = h - margenSup - margenInf;
+
+            let xMin = Math.floor(cx) - 5;
+            let xMax = Math.ceil(cx) + 5;
+            
+            let yValores = [];
+            for (let i = 0; i <= 100; i++) {
+                let xMuestra = xMin + (i * (xMax - xMin) / 100);
+                yValores.push(fEval(xMuestra, cy));
+            }
+            let yMinCalculado = Math.min(...yValores);
+            let yMaxCalculado = Math.max(...yValores);
+
+            let yMin = Math.floor(yMinCalculado) - 2;
+            let yMax = Math.ceil(yMaxCalculado) + 5;
+            if (yMax - yMin < 10) yMax = yMin + 10;
+
+            function aPixelX(xMat) {
+                return margenIzq + ((xMat - xMin) / (xMax - xMin)) * graphW;
+            }
+            function aPixelY(yMat) {
+                return margenSup + graphH - ((yMat - yMin) / (yMax - yMin)) * graphH;
+            }
+
+            // Grid Sutil en Gris/Café muy apagado
+            ctx.strokeStyle = "rgba(138, 122, 113, 0.08)";
+            ctx.lineWidth = 1;
+            ctx.font = "13px Arial";
+            ctx.fillStyle = "#8a7a71"; 
+
+            let pasoX = Math.ceil((xMax - xMin) / 6) || 1;
+            for (let x = Math.floor(xMin); x <= xMax; x += pasoX) {
+                let px = aPixelX(x);
+                if (px >= margenIzq && px <= margenIzq + graphW) {
+                    ctx.beginPath();
+                    ctx.moveTo(px, margenSup);
+                    ctx.lineTo(px, margenSup + graphH);
+                    ctx.stroke();
+                    ctx.textAlign = "center";
+                    ctx.fillText(x, px, margenSup + graphH + 22);
+                }
+            }
+
+            let pasoY = Math.ceil((yMax - yMin) / 8) || 5;
+            for (let y = Math.floor(yMin); y <= yMax; y += pasoY) {
+                let py = aPixelY(y);
+                if (py >= margenSup && py <= margenSup + graphH) {
+                    ctx.beginPath();
+                    ctx.moveTo(margenIzq, py);
+                    ctx.lineTo(margenIzq + graphW, py);
+                    ctx.stroke();
+                    ctx.textAlign = "right";
+                    ctx.fillText(y, margenIzq - 12, py + 4);
+                }
+            }
+
+            // Eje Estructural X=0 o Y=0
+            ctx.strokeStyle = "rgba(65, 105, 225, 0.2)";
+            let eX0 = aPixelX(0);
+            if (eX0 >= margenIzq && eX0 <= margenIzq + graphW) {
+                ctx.beginPath();
+                ctx.moveTo(eX0, margenSup);
+                ctx.lineTo(eX0, margenSup + graphH);
+                ctx.stroke();
+            }
+
+            // Curva f(x) trazada en Azul Rey Brillante
+            ctx.strokeStyle = "#4169e1";
+            ctx.lineWidth = 3.5;
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+
+            let primerPunto = true;
+            for (let px = margenIzq; px <= margenIzq + graphW; px++) {
+                let xMat = xMin + ((px - margenIzq) / graphW) * (xMax - xMin);
+                let yMat = fEval(xMat, cy);
+
+                let py = aPixelY(yMat);
+                if (py >= margenSup && py <= margenSup + graphH) {
+                    if (primerPunto) {
+                        ctx.moveTo(px, py);
+                        primerPunto = false;
+                    } else {
+                        ctx.lineTo(px, py);
+                    }
+                }
+            }
+            ctx.stroke();
+
+            // Punto Crítico (Marcador en Ámbar/Naranja para contrastar armónicamente con el café y azul)
+            let optX = aPixelX(cx);
+            let optY = aPixelY(fEval(cx, cy));
+
+            if (optX >= margenIzq && optX <= margenIzq + graphW && optY >= margenSup && optY <= margenSup + graphH) {
+                ctx.fillStyle = "#e67e22"; 
+                ctx.strokeStyle = "#000000"; 
+                ctx.lineWidth = 2.5;
+
+                ctx.beginPath();
+                ctx.arc(optX, optY, 8, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Leyenda Superior
+            let leyX = margenIzq + graphW - 130;
+            let leyY = margenSup + 10;
+            ctx.textAlign = "left";
+
+            ctx.strokeStyle = "#4169e1";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(leyX, leyY - 5);
+            ctx.lineTo(leyX + 25, leyY - 5);
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("f(x)", leyX + 35, leyY);
+
+            ctx.fillStyle = "#e67e22";
+            ctx.strokeStyle = "#000000";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(leyX + 12, leyY + 20, 6, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("Punto Crítico", leyX + 35, leyY + 25);
+        }
+
+        generarCasillerosLagrange();
+    </script>
+</body>
+
+</html>

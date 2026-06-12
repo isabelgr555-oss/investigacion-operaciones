@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Solver KKT Automático</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+
+<style>
+/* --- PALETA DE COLORES Y DISEÑO BASE --- */
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #0b0c10; /* Negro profundo */
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(27, 38, 59, 0.4) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(31, 78, 95, 0.2) 0px, transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.01) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.01) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px, 20px 20px;
+  color: #e0e1dd;
+  min-height: 100vh;
+}
+
+header {
+  padding: 40px 20px;
+  text-align: center;
+  background: linear-gradient(180deg, #050508 0%, rgba(11, 12, 16, 0) 100%);
+  border-bottom: 1px solid rgba(75, 59, 42, 0.3); /* Café oscuro traslúcido */
+}
+
+header h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  color: #415a77; /* Azul Rey base brillante */
+  text-shadow: 0 0 15px rgba(65, 90, 119, 0.4);
+  letter-spacing: 1px;
+}
+
+header p {
+  margin: 10px 0 0 0;
+  color: #8d99ae;
+  font-size: 1.1rem;
+}
+
+main {
+  max-width: 950px;
+  margin: 30px auto;
+  padding: 0 20px;
+}
+
+/* --- TARJETAS / SECCIONES --- */
+section {
+  background: #15161c; /* Negro/Gris muy oscuro para contraste */
+  border: 1px solid #3b2f2f; /* Café oscuro */
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 30px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+section:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 35px rgba(65, 90, 119, 0.15); /* Brillo sutil Azul Rey */
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 1.5rem;
+  color: #415a77; /* Azul Rey */
+  border-bottom: 2px solid #3b2f2f; /* Café oscuro */
+  padding-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --- CASILLAS Y ENTRADAS (INPUTS Y SELECTS) --- */
+label {
+  display: block;
+  margin-top: 18px;
+  color: #a9a9a9;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+input, select {
+  width: 100%;
+  padding: 14px 16px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid #4a3b32; /* Café oscuro intermedio */
+  background: #1b1c24; /* Fondo interno oscuro */
+  color: #ffffff;
+  font-size: 16px;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #415a77; /* Azul Rey al enfocar */
+  background: #20222c;
+  box-shadow: 0 0 12px rgba(65, 90, 119, 0.4);
+}
+
+input::placeholder {
+  color: #555761;
+}
+
+/* --- BOTONES DINÁMICOS --- */
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 25px;
+  background: linear-gradient(135deg, #1f4e5f 0%, #415a77 100%); /* Gradiente Azul Rey */
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(31, 78, 95, 0.3);
+  transition: all 0.2s ease;
+}
+
+button:hover {
+  background: linear-gradient(135deg, #2a667c 0%, #4f6d91 100%);
+  box-shadow: 0 6px 20px rgba(65, 90, 119, 0.5);
+  transform: scale(1.01);
+}
+
+button:active {
+  transform: scale(0.99);
+}
+
+/* --- ELEMENTOS DINÁMICOS DE RESTRICCIONES --- */
+.restriccion {
+  background: #1c1d26;
+  padding: 20px;
+  border-radius: 12px;
+  margin-top: 15px;
+  border-left: 5px solid #4a3b32; /* Detalle Café Oscuro */
+  border-top: 1px solid rgba(255,255,255,0.02);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.restriccion h3 {
+  margin: 0 0 10px 0;
+  font-size: 1.1rem;
+  color: #8d99ae;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr;
+  gap: 15px;
+}
+
+/* --- SECCIÓN DE RESULTADOS (MODO TERMINAL) --- */
+.resultado {
+  background: #090a0f; /* Negro puro */
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #3b2f2f;
+  border-left: 5px solid #415a77; /* Acento Azul Rey */
+  line-height: 1.7;
+}
+
+.resultado pre {
+  white-space: pre-wrap;
+  color: #c5c6c7;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  margin: 0;
+}
+
+.nota {
+  background: rgba(74, 59, 50, 0.2); /* Café traslúcido */
+  border-left: 4px solid #4a3b32;
+  padding: 15px;
+  border-radius: 8px;
+  color: #c4a482;
+  margin-bottom: 20px;
+  font-size: 0.95rem;
+}
+
+/* --- CONTENEDOR DE RESPUESTA FINAL ENFATIZADA --- */
+.respuesta-final {
+  background: linear-gradient(135deg, #0b0c10 0%, #1c1d26 100%);
+  border: 2px solid #415a77; /* Borde Azul Rey */
+  border-radius: 16px;
+  padding: 30px;
+  margin-top: 30px;
+  color: white;
+  box-shadow: 0 0 30px rgba(65, 90, 119, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.respuesta-final::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 4px;
+  background: linear-gradient(90deg, #3b2f2f, #415a77, #3b2f2f);
+}
+
+.respuesta-final h2 {
+  color: #ffffff;
+  border: none;
+  text-align: center;
+  font-size: 1.6rem;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+}
+
+.respuesta-final p {
+  font-size: 18px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 10px 15px;
+  border-radius: 8px;
+  border-left: 3px solid #3b2f2f;
+  margin: 10px 0;
+}
+
+.valor-optimo {
+  font-size: 26px !important;
+  color: #ffffff !important;
+  text-align: center;
+  background: rgba(65, 90, 119, 0.15) !important;
+  border: 1px dashed #415a77 !important;
+  padding: 15px !important;
+  border-radius: 12px !important;
+  font-weight: bold !important;
+  margin-top: 20px !important;
+}
+
+.alerta {
+  background: rgba(74, 59, 50, 0.15);
+  border-left: 4px solid #3b2f2f;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 20px;
+  color: #a9a9a9;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* RESPONSIVIDAD */
+@media(max-width:800px){
+  .fila { grid-template-columns: 1fr; gap: 5px; }
+  section { padding: 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Condiciones de Karush-Kuhn-Tucker</h1>
+<p>Resolución automática por restricciones activas</p>
+</header>
+
+<main>
+
+<section>
+<h2>1. Datos del problema</h2>
+
+<label>Tipo de problema</label>
+<select id="tipo">
+<option value="min">Minimizar</option>
+<option value="max">Maximizar</option>
+</select>
+
+<label>Función objetivo f(x)</label>
+<input id="funcion" placeholder="Ejemplo: x^2 + y^2">
+
+<label>Número total de restricciones</label>
+<input type="number" id="numRestricciones" min="1" value="1">
+
+<button onclick="crearRestricciones()">Crear restricciones</button>
+</section>
+
+<section id="zonaRestricciones" style="display:none;">
+<h2>2. Restricciones</h2>
+
+<div class="nota">
+Escribe cada restricción separando lado izquierdo, operador y lado derecho.
+Puedes usar: &lt;, &gt;, =, &lt;=, &gt;=.
+</div>
+
+<div id="restricciones"></div>
+
+<button onclick="resolverKKT()">Resolver automáticamente</button>
+</section>
+
+<section>
+<h2>3. Resultado</h2>
+<div id="resultado" class="resultado">Aquí aparecerá la solución.</div>
+</section>
+
+</main>
+
+<script>
+// --- TU LOGICA JAVASCRIPT SE MANTIENE INTACTA E INALTERADA ---
+function crearRestricciones(){
+  const n=Number(document.getElementById("numRestricciones").value);
+  const contenedor=document.getElementById("restricciones");
+  contenedor.innerHTML="";
+
+  for(let i=1;i<=n;i++){
+    contenedor.innerHTML+=`
+    <div class="restriccion">
+      <h3>Restricción ${i}</h3>
+      <div class="fila">
+        <div>
+          <label>Lado izquierdo</label>
+          <input id="izq${i}" placeholder="Ejemplo: x + y">
+        </div>
+        <div>
+          <label>Operador</label>
+          <select id="op${i}">
+            <option value="<"><</option>
+            <option value="<="><=</option>
+            <option value="=">=</option>
+            <option value=">">></option>
+            <option value=">=">>=</option>
+          </select>
+        </div>
+        <div>
+          <label>Lado derecho</label>
+          <input id="der${i}" placeholder="Ejemplo: 10">
+        </div>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById("zonaRestricciones").style.display="block";
+}
+
+function normalizar(expr){
+  return expr
+    .replace(/≤/g,"<=")
+    .replace(/≥/g,">=")
+    .replace(/\s+/g,"")
+    .replace(/(\d)([a-zA-Z])/g,"$1*$2")
+    .replace(/([a-zA-Z])(\d)/g,"$1*$2")
+    .replace(/\)([a-zA-Z0-9])/g,")*$1")
+    .replace(/([a-zA-Z0-9])\(/g,"$1*(");
+}
+
+function detectarVariables(expresiones){
+  const reservadas=["sin","cos","tan","sqrt","log","ln","exp","pi","e","abs","max","min"];
+  let vars=[];
+  expresiones.join(" ").replace(/[a-zA-Z]\w*/g,p=>{
+    if(!reservadas.includes(p)&&!vars.includes(p)) vars.push(p);
+  });
+  return vars;
+}
+
+function evaluarConScope(expr,scope){
+  return math.evaluate(expr,scope);
+}
+
+function construirScope(nombres,valores){
+  let scope={};
+  nombres.forEach((v,i)=>scope[v]=valores[i]);
+  return scope;
+}
+
+function combinacionesIndices(n){
+  let res=[[]];
+  for(let i=0;i<n;i++){
+    res=res.concat(res.map(c=>c.concat(i)));
+  }
+  return res;
+}
+
+function generarInicios(cantidad){
+  let bases=[-5,-2,0,2,5];
+  let puntos=[];
+
+  function rec(actual){
+    if(actual.length===cantidad){
+      puntos.push(actual);
+      return;
+    }
+    bases.forEach(b=>rec([...actual,b]));
+  }
+
+  rec([]);
+  puntos.unshift(Array(cantidad).fill(1));
+  puntos.unshift(Array(cantidad).fill(0));
+
+  return puntos;
+}
+
+function norma(vec){
+  return Math.sqrt(vec.reduce((s,v)=>s+v*v,0));
+}
+
+function resolverNewton(ecuaciones,incognitas,inicio){
+  let x=[...inicio];
+  const tol=1e-8;
+  const h=1e-5;
+
+  for(let iter=0;iter<100;iter++){
+    let scope=construirScope(incognitas,x);
+
+    let F;
+    try{
+      F=ecuaciones.map(eq=>evaluarConScope(eq,scope));
+    }catch(e){
+      return null;
+    }
+
+    if(F.some(v=>!isFinite(v))) return null;
+    if(norma(F)<tol) return x;
+
+    let J=[];
+
+    for(let i=0;i<ecuaciones.length;i++){
+      J[i]=[];
+
+      for(let j=0;j<incognitas.length;j++){
+        let xp=[...x];
+        let xm=[...x];
+
+        xp[j]+=h;
+        xm[j]-=h;
+
+        let sp=construirScope(incognitas,xp);
+        let sm=construirScope(incognitas,xm);
+
+        let fp,fm;
+
+        try{
+          fp=evaluarConScope(ecuaciones[i],sp);
+          fm=evaluarConScope(ecuaciones[i],sm);
+        }catch(e){
+          return null;
+        }
+
+        J[i][j]=(fp-fm)/(2*h);
+      }
+    }
+
+    try{
+      let dx=math.lusolve(J,F.map(v=>-v)).map(r=>r[0]);
+      for(let i=0;i<x.length;i++){
+        x[i]+=dx[i];
+      }
+    }catch(e){
+      return null;
+    }
+  }
+
+  return null;
+}
+
+function esFactible(g,h,variables,x){
+  let scope=construirScope(variables,x);
+
+  for(let gi of g){
+    if(evaluarConScope(gi,scope)>1e-6) return false;
+  }
+
+  for(let hi of h){
+    if(Math.abs(evaluarConScope(hi,scope))>1e-6) return false;
+  }
+
+  return true;
+}
+
+function solucionRepetida(soluciones,nueva,variables){
+  return soluciones.some(s=>{
+    return variables.every((v,i)=>Math.abs(s.x[i]-nueva.x[i])<1e-5);
+  });
+}
+
+function escaparHTML(texto){
+  return texto
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;");
+}
+
+function resolverKKT(){
+  document.getElementById("resultado").innerText="Calculando por condiciones KKT...";
+
+  setTimeout(()=>{
+    const tipo=document.getElementById("tipo").value;
+    const f=normalizar(document.getElementById("funcion").value);
+    const n=Number(document.getElementById("numRestricciones").value);
+
+    let desigualdades=[];
+    let igualdades=[];
+    let originales=[];
+
+    for(let i=1;i<=n;i++){
+      let izq=normalizar(document.getElementById(`izq${i}`).value);
+      let der=normalizar(document.getElementById(`der${i}`).value);
+      let op=document.getElementById(`op${i}`).value;
+
+      if(izq===""||der==="") continue;
+
+      originales.push(`${izq} ${op} ${der}`);
+
+      let expr=`(${izq})-(${der})`;
+
+      if(op==="="){
+        igualdades.push(expr);
+      }else if(op==="<"||op==="<="){
+        desigualdades.push(expr);
+      }else{
+        desigualdades.push(`-(${expr})`);
+      }
+    }
+
+    let variables=detectarVariables([f,...desigualdades,...igualdades]);
+
+    if(f===""||variables.length===0){
+      document.getElementById("resultado").innerText="Debes ingresar una función objetivo válida.";
+      return;
+    }
+
+    if(variables.length>3){
+      document.getElementById("resultado").innerText="Para que responda rápido, usa ejercicios de 1, 2 o 3 variables.";
+      return;
+    }
+
+    let fKKT=tipo==="max"?`-(${f})`:f;
+    let subconjuntos=combinacionesIndices(desigualdades.length);
+    let soluciones=[];
+
+    for(let activos of subconjuntos){
+      let lambdaNames=activos.map(i=>`lambda${i+1}`);
+      let muNames=igualdades.map((_,i)=>`mu${i+1}`);
+
+      let L=`(${fKKT})`;
+
+      activos.forEach(i=>{
+        L+=`+lambda${i+1}*(${desigualdades[i]})`;
+      });
+
+      igualdades.forEach((hi,i)=>{
+        L+=`+mu${i+1}*(${hi})`;
+      });
+
+      let ecuaciones=[];
+
+      try{
+        variables.forEach(v=>{
+          ecuaciones.push(math.derivative(L,v).toString());
+        });
+      }catch(e){
+        continue;
+      }
+
+      activos.forEach(i=>{
+        ecuaciones.push(desigualdades[i]);
+      });
+
+      igualdades.forEach(hi=>{
+        ecuaciones.push(hi);
+      });
+
+      let incognitas=[...variables,...lambdaNames,...muNames];
+
+      if(ecuaciones.length!==incognitas.length) continue;
+
+      let iniciosVariables=generarInicios(variables.length);
+
+      for(let iniVars of iniciosVariables){
+        let inicio=[...iniVars];
+
+        lambdaNames.forEach(()=>inicio.push(1));
+        muNames.forEach(()=>inicio.push(0));
+
+        let sol=resolverNewton(ecuaciones,incognitas,inicio);
+        if(!sol) continue;
+
+        let scope=construirScope(incognitas,sol);
+        let x=variables.map(v=>scope[v]);
+
+        if(x.some(v=>!isFinite(v))) continue;
+        if(!esFactible(desigualdades,igualdades,variables,x)) continue;
+
+        let dualOk=true;
+
+        activos.forEach(i=>{
+          let lam=scope[`lambda${i+1}`];
+          if(lam<-1e-6) dualOk=false;
+        });
+
+        if(!dualOk) continue;
+
+        let valor=evaluarConScope(f,construirScope(variables,x));
+
+        let lambdas=desigualdades.map((_,i)=>{
+          return activos.includes(i)?scope[`lambda${i+1}`]:0;
+        });
+
+        let mus=igualdades.map((_,i)=>{
+          return scope[`mu${i+1}`]??0;
+        });
+
+        let nueva={x,valor,lambdas,mus,activos};
+
+        if(!solucionRepetida(soluciones,nueva,variables)){
+          soluciones.push(nueva);
+        }
+      }
+    }
+
+    if(soluciones.length===0){
+      document.getElementById("resultado").innerText=
+      "No se encontró una solución KKT. Revisa que el ejercicio esté bien escrito o que el punto óptimo cumpla condiciones regulares.";
+      return;
+    }
+
+    let mejor;
+
+    if(tipo==="min"){
+      mejor=soluciones.reduce((a,b)=>a.valor<b.valor?a:b);
+    }else{
+      mejor=soluciones.reduce((a,b)=>a.valor>b.valor?a:b);
+    }
+
+    let salida="";
+
+    salida+="PROBLEMA INGRESADO\n\n";
+    salida+=tipo==="min"?"Minimizar:\n":"Maximizar:\n";
+    salida+=`f(x) = ${f}\n\n`;
+
+    salida+="RESTRICCIONES ORIGINALES\n";
+    originales.forEach((r,i)=>{
+      salida+=`${i+1}) ${r}\n`;
+    });
+
+    salida+="\nFORMA ESTÁNDAR PARA KKT\n";
+    if(desigualdades.length>0){
+      desigualdades.forEach((g,i)=>{
+        salida+=`g${i+1}(x) = ${g} <= 0\n`;
+      });
+    }else{
+      salida+="No hay restricciones de desigualdad.\n";
+    }
+
+    if(igualdades.length>0){
+      igualdades.forEach((h,i)=>{
+        salida+=`h${i+1}(x) = ${h} = 0\n`;
+      });
+    }
+
+    salida+="\nFUNCIÓN LAGRANGIANA GENERAL\n";
+    let Lgeneral=`L = ${fKKT}`;
+    desigualdades.forEach((g,i)=>{
+      Lgeneral+=` + λ${i+1}(${g})`;
+    });
+    igualdades.forEach((h,i)=>{
+      Lgeneral+=` + μ${i+1}(${h})`;
+    });
+    salida+=Lgeneral+"\n";
+
+    salida+="\nCONDICIONES KKT\n";
+    salida+="1) Factibilidad primal: g(x*) <= 0 y h(x*) = 0.\n";
+    salida+="2) Factibilidad dual: λi >= 0.\n";
+    salida+="3) Estacionariedad: ∇L = 0.\n";
+    salida+="4) Holgura complementaria: λi · gi(x*) = 0.\n";
+
+    salida+="\nSOLUCIONES CANDIDATAS ENCONTRADAS\n\n";
+
+    soluciones.forEach((s,i)=>{
+      salida+=`Candidato ${i+1}:\n`;
+
+      variables.forEach((v,j)=>{
+        salida+=`${v} = ${s.x[j].toFixed(8)}\n`;
+      });
+
+      salida+=`f(x) = ${s.valor.toFixed(8)}\n`;
+
+      if(s.activos.length>0){
+        salida+=`Restricciones activas: ${s.activos.map(a=>"g"+(a+1)).join(", ")}\n`;
+      }else{
+        salida+="Restricciones activas: ninguna\n";
+      }
+
+      s.lambdas.forEach((lam,j)=>{
+        salida+=`λ${j+1} = ${lam.toFixed(8)}\n`;
+      });
+
+      s.mus.forEach((mu,j)=>{
+        salida+=`μ${j+1} = ${mu.toFixed(8)}\n`;
+      });
+
+      salida+="\n";
+    });
+
+    salida+="\nRESPUESTA FINAL VERIFICADA POR KKT\n\n";
+
+    variables.forEach((v,i)=>{
+      salida+=`${v}* = ${mejor.x[i].toFixed(10)}\n`;
+    });
+
+    salida+=`Valor óptimo/candidato = ${mejor.valor.toFixed(10)}\n`;
+
+    salida+="\nMULTIPLICADORES ÓPTIMOS\n";
+    mejor.lambdas.forEach((lam,i)=>{
+      salida+=`λ${i+1}* = ${lam.toFixed(10)}\n`;
+    });
+    mejor.mus.forEach((mu,i)=>{
+      salida+=`μ${i+1}* = ${mu.toFixed(10)}\n`;
+    });
+
+    salida+="\nCOMPROBACIÓN FINAL\n";
+    let scopeMejor=construirScope(variables,mejor.x);
+
+    desigualdades.forEach((g,i)=>{
+      let valor=evaluarConScope(g,scopeMejor);
+      salida+=`g${i+1}(x*) = ${valor.toFixed(10)} <= 0\n`;
+    });
+
+    igualdades.forEach((h,i)=>{
+      let valor=evaluarConScope(h,scopeMejor);
+      salida+=`h${i+1}(x*) = ${valor.toFixed(10)} = 0\n`;
+    });
+
+    salida+="\nNOTA MATEMÁTICA IMPORTANTE\n";
+    salida+="Las condiciones KKT son necesarias para óptimos locales bajo condiciones de regularidad.\n";
+    salida+="Si el problema es convexo y es de minimización, el punto encontrado puede considerarse óptimo global.\n";
+    salida+="Si el problema no es convexo, el resultado debe interpretarse como candidato óptimo KKT.\n";
+
+    let respuestaHTML=`<pre>${escaparHTML(salida)}</pre>`;
+
+    respuestaHTML+=`
+    <div class="respuesta-final">
+      <h2>RESPUESTA FINAL VERIFICADA POR KKT</h2>
+    `;
+
+    variables.forEach((v,i)=>{
+      respuestaHTML+=`<p>${v}* = ${mejor.x[i].toFixed(10)}</p>`;
+    });
+
+    respuestaHTML+=`
+      <p class="valor-optimo">Valor óptimo/candidato = ${mejor.valor.toFixed(10)}</p>
+      <div class="alerta">
+        Si el problema es convexo, este resultado puede considerarse óptimo global.
+        Si no es convexo, es un candidato KKT.
+      </div>
+    </div>
+    `;
+
+    document.getElementById("resultado").innerHTML=respuestaHTML;
+  },50);
+}
+</script>
+
+</body>
+</html>

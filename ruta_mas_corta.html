@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Método de Ruta Más Corta - Dijkstra - Mejorado</title>
+
+<style>
+:root{
+    --negro:#121212;
+    --cafe-oscuro:#4d3e34; /* Más oscuro para contraste */
+    --azul-rey:#0a457e; /* Azul más profundo */
+    --azul-claro:#4f8fcf;
+    --fondo-panel:rgba(20, 20, 20, 0.95); /* Panel translúcido y oscuro */
+    --texto-blanco:#ffffff;
+    --texto-gris-claro:#cccccc;
+    --borde: #555555;
+    --acento-hover: #b00020; /* Color de realce para interacciones */
+}
+
+*{
+    box-sizing:border-box;
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Más fuentes */
+}
+
+body{
+    margin:0;
+    /* Fondo con degradado y textura sutil */
+    background:
+        radial-gradient(circle at 20% 20%, rgba(31, 78, 121, 0.3), transparent),
+        radial-gradient(circle at 80% 80%, rgba(107, 79, 63, 0.2), transparent),
+        linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+    color:var(--texto-blanco);
+    min-height: 100vh; /* Asegura que el fondo cubra todo */
+}
+
+header{
+    color:white;
+    text-align:center;
+    padding:40px 25px 30px; /* Más espacio */
+    border-bottom: 2px solid var(--azul-rey); /* Línea divisoria */
+    margin-bottom: 20px;
+}
+
+header h1{
+    margin:0;
+    font-size:36px; /* Más grande */
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+header p {
+    font-size: 1.1em;
+    color: var(--texto-gris-claro);
+}
+
+.contenedor{
+    width:95%;
+    max-width:1400px; /* Más ancho */
+    margin:auto;
+    display:grid;
+    grid-template-columns:380px 1fr; /* Panel más ancho */
+    gap:25px; /* Más espacio */
+    padding-bottom:50px;
+}
+
+.panel{
+    background:var(--fondo-panel);
+    border-radius:20px; /* Más redondeado */
+    padding:25px;
+    box-shadow:0 10px 30px rgba(0,0,0,.6); /* Sombra más fuerte */
+    border: 1px solid var(--borde);
+    backdrop-filter: blur(5px); /* Efecto de desenfoque */
+}
+
+.panel h2{
+    color:var(--azul-claro); /* Usar azul claro para títulos */
+    margin-top:0;
+    border-bottom: 1px solid var(--borde);
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+}
+
+label{
+    font-weight:bold;
+    display:block;
+    margin-top:15px;
+    color: var(--texto-gris-claro);
+    font-size: 0.9em;
+}
+
+input, select, button{
+    width:100%;
+    padding:12px;
+    margin-top:8px;
+    border-radius:12px; /* Más redondeado */
+    border:1px solid var(--borde);
+    font-size:16px;
+    background: rgba(40, 40, 40, 0.8); /* Fondo oscuro para casillas */
+    color: var(--texto-blanco);
+    transition: all 0.2s ease;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--azul-rey);
+    box-shadow: 0 0 5px rgba(10, 69, 126, 0.5);
+}
+
+select {
+    appearance: none; /* Quitar estilo nativo */
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23cccccc' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 15px) center;
+}
+
+button{
+    border:none;
+    background:var(--azul-rey);
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    transition: .3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Animación más dinámica */
+    margin-top: 15px;
+}
+
+button:hover{
+    background:var(--cafe-oscuro);
+    transform:scale(1.03); /* Efecto pop-out */
+}
+
+.btn-secundario{
+    background:var(--cafe-oscuro);
+}
+
+.btn-rojo{
+    background:#7b1e1e;
+}
+
+canvas{
+    width:100%;
+    height:650px; /* Más alto */
+    background:#1e1e1e; /* Fondo oscuro del canvas */
+    border-radius:20px;
+    border:5px solid var(--cafe-oscuro); /* Borde más grueso */
+    cursor:crosshair; /* Cursor para dibujar */
+    box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+}
+
+.resultado{
+    margin-top:25px;
+    background:rgba(30,30,30,0.8);
+    padding:20px;
+    border-radius:18px;
+    border-left:8px solid var(--azul-rey);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+}
+
+.resultado h3{
+    margin-top:0;
+    color:var(--cafe-oscuro);
+}
+
+.lista{
+    background:rgba(30,30,30,0.6);
+    padding:15px;
+    border-radius:12px;
+    max-height:200px; /* Más alto */
+    overflow:auto;
+    margin-top:15px;
+    border: 1px solid var(--borde);
+}
+
+.lista b {
+    color: var(--azul-claro);
+}
+
+#listaNodos, #listaConexiones {
+    margin-top: 5px;
+    padding-left: 15px;
+    list-style-type: square;
+    color: var(--texto-gris-claro);
+}
+
+.paso{
+    margin-bottom:10px;
+    padding:10px;
+    background:rgba(107, 79, 63, 0.2); /* Fondo café sutil */
+    border-radius:10px;
+    border-left: 3px solid var(--cafe-oscuro);
+    font-size: 0.95em;
+    color: var(--texto-gris-claro);
+}
+
+hr {
+    border: none;
+    border-top: 1px solid var(--borde);
+    margin: 20px 0;
+}
+
+p.instruccion {
+    background: rgba(10, 69, 126, 0.15);
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(10, 69, 126, 0.3);
+    color: var(--azul-claro);
+}
+
+@media(max-width:1000px){
+    .contenedor{
+        grid-template-columns:1fr;
+    }
+    canvas {
+        height: 500px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Método de la Ruta Más Corta</h1>
+    <p>Algoritmo de Dijkstra para encontrar el camino mínimo en una red</p>
+</header>
+
+<div class="contenedor">
+
+    <div class="panel">
+        <h2>Construcción</h2>
+
+        <p class="instruccion"><b>Instrucción:</b> Haz clic en el área oscura del canvas para crear nodos.</p>
+
+        <label>Nombre del nodo</label>
+        <input type="text" id="nombreNodo" placeholder="Ejemplo: A">
+
+        <button onclick="activarNodo()">Agregar nodo con clic</button>
+
+        <hr>
+
+        <h2>Conexiones</h2>
+
+        <label>Nodo origen</label>
+        <select id="origenConexion"></select>
+
+        <label>Nodo destino</label>
+        <select id="destinoConexion"></select>
+
+        <label>Costo de conexión</label>
+        <input type="number" id="costoConexion" placeholder="Ejemplo: 8">
+
+        <button onclick="agregarConexion()">Agregar conexión</button>
+
+        <hr>
+
+        <h2>Resolver ruta</h2>
+
+        <label>Nodo inicial</label>
+        <select id="nodoInicio"></select>
+
+        <label>Nodo destino</label>
+        <select id="nodoFinal"></select>
+
+        <button onclick="resolverDijkstra()">Calcular ruta más corta</button>
+        <button class="btn-rojo" onclick="limpiarTodo()">Limpiar todo</button>
+
+        <div class="lista">
+            <b>Nodos:</b>
+            <ul id="listaNodos"></ul>
+            <b>Conexiones:</b>
+            <ul id="listaConexiones"></ul>
+        </div>
+    </div>
+
+    <div class="panel">
+        <canvas id="canvas" width="900" height="650"></canvas>
+
+        <div class="resultado" id="resultado">
+            <h3>Resultado</h3>
+            <p style="color: var(--texto-gris-claro);">Aquí aparecerá la ruta más corta.</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let nodos = [];
+let conexiones = [];
+let modoAgregarNodo = false;
+let rutaFinal = [];
+
+function activarNodo(){
+    modoAgregarNodo = true;
+    alert("Ahora haz clic en el área oscura del canvas para colocar el nodo.");
+}
+
+canvas.addEventListener("click", function(e){
+    if(!modoAgregarNodo) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+    const nombreInput = document.getElementById("nombreNodo");
+    const nombre = nombreInput.value.trim().toUpperCase();
+
+    if(nombre === ""){
+        alert("Escribe un nombre para el nodo.");
+        return;
+    }
+
+    if(nodos.some(n => n.nombre === nombre)){
+        alert("Ese nodo ya existe.");
+        return;
+    }
+
+    nodos.push({nombre, x, y});
+    modoAgregarNodo = false;
+    nombreInput.value = "";
+
+    actualizarSelects();
+    dibujarRed();
+});
+
+function actualizarSelects(){
+    const selects = [
+        "origenConexion",
+        "destinoConexion",
+        "nodoInicio",
+        "nodoFinal"
+    ];
+
+    selects.forEach(id => {
+        const select = document.getElementById(id);
+        select.innerHTML = "";
+        nodos.forEach(nodo => {
+            const option = document.createElement("option");
+            option.value = nodo.nombre;
+            option.textContent = nodo.nombre;
+            select.appendChild(option);
+        });
+    });
+
+    mostrarListas();
+}
+
+function agregarConexion(){
+    const origen = document.getElementById("origenConexion").value;
+    const destino = document.getElementById("destinoConexion").value;
+    const costoInput = document.getElementById("costoConexion");
+    const costo = Number(costoInput.value);
+
+    if(!origen || !destino) {
+        alert("Primero crea al menos dos nodos.");
+        return;
+    }
+
+    if(origen === destino){
+        alert("El origen y destino no pueden ser iguales.");
+        return;
+    }
+
+    if(!costo || costo <= 0){
+        alert("El costo debe ser mayor a 0.");
+        return;
+    }
+
+    if(conexiones.some(c => c.origen === origen && c.destino === destino)) {
+        alert("Esta conexión ya existe.");
+        return;
+    }
+
+    conexiones.push({origen, destino, costo});
+    costoInput.value = "";
+
+    dibujarRed();
+    mostrarListas();
+}
+
+function dibujarRed(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // Dibujar conexiones
+    conexiones.forEach(con => {
+        const n1 = nodos.find(n => n.nombre === con.origen);
+        const n2 = nodos.find(n => n.nombre === con.destino);
+
+        if(!n1 || !n2) return; // Por si acaso
+
+        const esRutaActual = esParteDeRuta(con.origen, con.destino);
+
+        ctx.beginPath();
+        ctx.moveTo(n1.x,n1.y);
+        ctx.lineTo(n2.x,n2.y);
+        ctx.strokeStyle = esRutaActual ? "#ff5252" : "#6b4f3f"; // Rojo brillante para ruta final, café para normales
+        ctx.lineWidth = esRutaActual ? 6 : 3;
+        ctx.setLineDash(esRutaActual ? [10, 5] : []); // Línea discontinua para la ruta final
+        ctx.stroke();
+        ctx.setLineDash([]); // Resetear patrón de guiones
+
+        const medioX = (n1.x + n2.x) / 2;
+        const medioY = (n1.y + n2.y) / 2;
+
+        // Fondo para el costo
+        ctx.beginPath();
+        ctx.arc(medioX, medioY, 15, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(18, 18, 18, 0.8)";
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 16px Segoe UI";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(con.costo, medioX, medioY);
+    });
+
+    // Dibujar nodos
+    nodos.forEach(nodo => {
+        const esRuta = rutaFinal.includes(nodo.nombre);
+
+        ctx.beginPath();
+        ctx.arc(nodo.x,nodo.y,28,0,Math.PI*2); // Ligeramente más grande
+        ctx.fillStyle = esRuta ? "#4f8fcf" : "#333333"; // Azul claro si es ruta final, gris oscuro normal
+        ctx.fill();
+        ctx.strokeStyle = esRuta ? "#ffffff" : "#b99b7b"; // Borde blanco si es ruta final, café claro normal
+        ctx.lineWidth = esRuta ? 5 : 4;
+        ctx.stroke();
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 20px Segoe UI"; // Más grande
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(nodo.nombre, nodo.x, nodo.y);
+    });
+}
+
+function esParteDeRuta(origen, destino) {
+    if (rutaFinal.length < 2) return false;
+    for (let i = 0; i < rutaFinal.length - 1; i++) {
+        if (rutaFinal[i] === origen && rutaFinal[i+1] === destino) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function resolverDijkstra(){
+    const inicio = document.getElementById("nodoInicio").value;
+    const fin = document.getElementById("nodoFinal").value;
+    const divResultado = document.getElementById("resultado");
+
+    if(nodos.length === 0 || conexiones.length === 0){
+        alert("Primero debes crear nodos y conexiones.");
+        return;
+    }
+
+    let distancias = {};
+    let predecesores = {};
+    let visitados = [];
+    let pasos = [];
+
+    nodos.forEach(nodo => {
+        distancias[nodo.nombre] = Infinity;
+        predecesores[nodo.nombre] = null;
+    });
+
+    distancias[inicio] = 0;
+
+    pasos.push(`Al nodo inicial ${inicio} se le asigna valor 0.`);
+
+    while(visitados.length < nodos.length){
+        let nodoActual = null;
+        let menorDistancia = Infinity;
+
+        nodos.forEach(nodo => {
+            if(!visitados.includes(nodo.nombre) && distancias[nodo.nombre] < menorDistancia){
+                menorDistancia = distancias[nodo.nombre];
+                nodoActual = nodo.nombre;
+            }
+        });
+
+        if(nodoActual === null) break;
+
+        visitados.push(nodoActual);
+
+        pasos.push(`Se selecciona el nodo ${nodoActual} porque tiene la menor distancia temporal: ${menorDistancia}.`);
+
+        if(nodoActual === fin) break;
+
+        const vecinos = conexiones.filter(c => c.origen === nodoActual);
+
+        vecinos.forEach(con => {
+            const nuevaDistancia = distancias[nodoActual] + con.costo;
+
+            pasos.push(`Se evalúa ${nodoActual} → ${con.destino}: ${distancias[nodoActual]} + ${con.costo} = ${nuevaDistancia}.`);
+
+            if(nuevaDistancia < distancias[con.destino]){
+                distancias[con.destino] = nuevaDistancia;
+                predecesores[con.destino] = nodoActual;
+
+                pasos.push(`Se actualiza la distancia de ${con.destino} a ${nuevaDistancia}.`);
+            }
+        });
+    }
+
+    let ruta = [];
+    let actual = fin;
+
+    while(actual !== null){
+        ruta.unshift(actual);
+        actual = predecesores[actual];
+    }
+
+    if(ruta[0] !== inicio){
+        divResultado.innerHTML = `
+            <h3>Resultado</h3>
+            <p style="color: #ff5252;">No existe una ruta desde ${inicio} hasta ${fin}.</p>
+        `;
+        rutaFinal = [];
+        dibujarRed();
+        return;
+    }
+
+    rutaFinal = ruta;
+    dibujarRed();
+
+    let htmlPasos = pasos.map(p => `<div class="paso">${p}</div>`).join("");
+
+    divResultado.innerHTML = `
+        <h3 style="color: var(--azul-claro);">Resultado final</h3>
+        <p><b>Ruta más corta:</b> <span style="color: #ff5252; font-size: 1.2em; font-weight: bold;">${ruta.join(" → ")}</span></p>
+        <p><b>Costo total mínimo:</b> <span style="font-size: 1.2em; font-weight: bold; color: #ffffff;">${distancias[fin]}</span></p>
+
+        <h3 style="color: var(--cafe-oscuro); margin-top: 20px;">Proceso del algoritmo de Dijkstra</h3>
+        <div style="max-height: 250px; overflow-y: auto; padding-right: 10px;">
+            ${htmlPasos}
+        </div>
+
+        <h3 style="color: var(--azul-claro); margin-top: 20px;">Reconstrucción de la ruta</h3>
+        <p>Se siguen los predecesores desde el destino hasta el origen.</p>
+        <p style="color: #ff5252; font-weight: bold; font-size: 1.1em;"><b>${ruta.join(" → ")}</b></p>
+    `;
+}
+
+function mostrarListas(){
+    const listaNodos = document.getElementById("listaNodos");
+    const listaConexiones = document.getElementById("listaConexiones");
+
+    listaNodos.innerHTML = "";
+    listaConexiones.innerHTML = "";
+
+    nodos.forEach(n => {
+        listaNodos.innerHTML += `<li>${n.nombre}</li>`;
+    });
+
+    conexiones.forEach(c => {
+        listaConexiones.innerHTML += `<li>${c.origen} → ${c.destino} | Costo: ${c.costo}</li>`;
+    });
+}
+
+function limpiarTodo(){
+    nodos = [];
+    conexiones = [];
+    rutaFinal = [];
+    actualizarSelects();
+    dibujarRed();
+
+    document.getElementById("resultado").innerHTML = `
+        <h3>Resultado</h3>
+        <p style="color: var(--texto-gris-claro);">Aquí aparecerá la ruta más corta.</p>
+    `;
+}
+
+dibujarRed();
+</script>
+
+</body>
+</html>

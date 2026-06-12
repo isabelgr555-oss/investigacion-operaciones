@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Programación Cuadrática</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family: Arial, sans-serif;
+    background:#111;
+    color:#f4f1ed;
+}
+header{
+    background:linear-gradient(135deg,#0b1f33,#3b2a1a);
+    padding:30px;
+    text-align:center;
+}
+h1{margin:0;color:#f6e7d8;}
+.container{
+    width:90%;
+    max-width:1100px;
+    margin:25px auto;
+}
+.card{
+    background:#1b1b1b;
+    border:1px solid #3d342b;
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:20px;
+    box-shadow:0 0 12px rgba(0,0,0,.4);
+}
+label{
+    display:block;
+    margin-top:12px;
+    font-weight:bold;
+    color:#d8c3aa;
+}
+input,select,button{
+    width:100%;
+    padding:11px;
+    margin-top:6px;
+    border-radius:8px;
+    border:1px solid #555;
+    background:#262626;
+    color:white;
+    font-size:15px;
+}
+button{
+    background:#12395a;
+    border:none;
+    cursor:pointer;
+    font-weight:bold;
+    margin-top:18px;
+}
+button:hover{background:#1f5f91;}
+.restriccion{
+    display:grid;
+    grid-template-columns:2fr 1fr 1fr;
+    gap:10px;
+    margin-top:10px;
+}
+.resultado{
+    background:#10251d;
+    border:2px solid #2ecc71;
+    padding:18px;
+    border-radius:12px;
+    font-size:20px;
+    font-weight:bold;
+    color:#9ff0c0;
+}
+.paso{
+    background:#222;
+    border-left:5px solid #8b6f47;
+    padding:15px;
+    margin-top:15px;
+    border-radius:8px;
+}
+.error{
+    background:#3b1616;
+    color:#ffb3b3;
+    padding:15px;
+    border-radius:10px;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:12px;
+}
+td,th{
+    border:1px solid #555;
+    padding:9px;
+    text-align:center;
+}
+th{background:#2d2118;}
+.optimo{
+    color:#00ff99;
+    font-size:24px;
+}
+small{color:#c9b8a0;}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Método de Programación Cuadrática</h1>
+    <p>Optimización con función cuadrática, restricciones lineales y condiciones KKT</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+    <label>Tipo de problema</label>
+    <select id="tipo">
+        <option value="min">Minimizar</option>
+        <option value="max">Maximizar</option>
+    </select>
+
+    <label>Función objetivo cuadrática f(x,y)</label>
+    <input id="funcion" value="x^2 + y^2 - 4x - 6y" placeholder="Ejemplo: x^2 + y^2 - 4x - 6y">
+
+    <small>Puedes escribir: x^2, y^2, xy, 2x, 3y. No es necesario escribir *.</small>
+
+    <label>Número de restricciones</label>
+    <input type="number" id="numRestricciones" value="3" min="1">
+
+    <button onclick="generarRestricciones()">Crear restricciones</button>
+
+    <div id="restricciones"></div>
+
+    <button onclick="resolver()">Resolver programación cuadrática</button>
+</div>
+
+<div id="salida"></div>
+
+</div>
+
+<script>
+function normalizar(expr){
+    return expr
+        .replace(/\s+/g,'')
+        .replace(/(\d)([xy])/gi,'$1*$2')
+        .replace(/([xy])(\d)/gi,'$1*$2')
+        .replace(/([xy])([xy])/gi,'$1*$2')
+        .replace(/\^/g,'^');
+}
+
+function generarRestricciones(){
+    const n = parseInt(document.getElementById("numRestricciones").value);
+    const div = document.getElementById("restricciones");
+    div.innerHTML = "";
+
+    for(let i=0;i<n;i++){
+        div.innerHTML += `
+        <div class="restriccion">
+            <input id="r${i}" placeholder="Ej: x + y">
+            <select id="s${i}">
+                <option value="<="><=</option>
+                <option value=">=">>=</option>
+                <option value="<"><</option>
+                <option value=">">></option>
+                <option value="=">=</option>
+            </select>
+            <input id="b${i}" placeholder="Ej: 5">
+        </div>`;
+    }
+}
+
+generarRestricciones();
+
+function evaluar(expr,x,y){
+    return math.evaluate(normalizar(expr),{x:x,y:y});
+}
+
+function obtenerCuadratica(expr){
+    const f00 = evaluar(expr,0,0);
+    const f10 = evaluar(expr,1,0);
+    const fm10 = evaluar(expr,-1,0);
+    const f01 = evaluar(expr,0,1);
+    const f0m1 = evaluar(expr,0,-1);
+    const f11 = evaluar(expr,1,1);
+
+    const q11 = f10 + fm10 - 2*f00;
+    const q22 = f01 + f0m1 - 2*f00;
+    const c1 = (f10 - fm10)/2;
+    const c2 = (f01 - f0m1)/2;
+    const q12 = f11 - f00 - c1 - c2 - 0.5*q11 - 0.5*q22;
+
+    return {
+        Q:[[q11,q12],[q12,q22]],
+        c:[c1,c2],
+        d:f00
+    };
+}
+
+function obtenerLineal(expr,b,signo){
+    const a0 = evaluar(expr,0,0);
+    const ax = evaluar(expr,1,0) - a0;
+    const ay = evaluar(expr,0,1) - a0;
+    let rhs = parseFloat(b) - a0;
+
+    if(signo === "<" || signo === "<="){
+        return {a:[ax,ay], b:rhs, signo:"<="};
+    }
+    if(signo === ">" || signo === ">="){
+        return {a:[-ax,-ay], b:-rhs, signo:"<="};
+    }
+    if(signo === "="){
+        return {a:[ax,ay], b:rhs, signo:"="};
+    }
+}
+
+function factible(p, restricciones){
+    const eps = 1e-7;
+    for(const r of restricciones){
+        const val = r.a[0]*p[0] + r.a[1]*p[1];
+        if(r.signo === "<=" && val - r.b > eps) return false;
+        if(r.signo === "=" && Math.abs(val-r.b)>eps) return false;
+    }
+    return true;
+}
+
+function resolverSistema(A,b){
+    try{
+        return math.lusolve(A,b).map(v=>v[0]);
+    }catch(e){
+        return null;
+    }
+}
+
+function evaluarCuadratica(datos,p){
+    const x=p[0], y=p[1];
+    return 0.5*(datos.Q[0][0]*x*x + 2*datos.Q[0][1]*x*y + datos.Q[1][1]*y*y)
+           + datos.c[0]*x + datos.c[1]*y + datos.d;
+}
+
+function resolver(){
+    const salida = document.getElementById("salida");
+    salida.innerHTML = "";
+
+    try{
+        const tipo = document.getElementById("tipo").value;
+        const funcionOriginal = document.getElementById("funcion").value;
+        const n = parseInt(document.getElementById("numRestricciones").value);
+
+        let restricciones = [];
+
+        for(let i=0;i<n;i++){
+            const expr = document.getElementById("r"+i).value;
+            const signo = document.getElementById("s"+i).value;
+            const b = document.getElementById("b"+i).value;
+            if(expr.trim()==="" || b.trim()==="") throw "Faltan restricciones.";
+            restricciones.push(obtenerLineal(expr,b,signo));
+        }
+
+        let datos = obtenerCuadratica(funcionOriginal);
+
+        if(tipo === "max"){
+            datos.Q = datos.Q.map(fila=>fila.map(v=>-v));
+            datos.c = datos.c.map(v=>-v);
+            datos.d = -datos.d;
+        }
+
+        let candidatos = [];
+
+        const m = restricciones.length;
+
+        for(let mask=0; mask < (1<<m); mask++){
+            let activas = [];
+            for(let i=0;i<m;i++){
+                if(mask & (1<<i)) activas.push(i);
+            }
+
+            if(activas.length > 2) continue;
+
+            let A = [];
+            let B = [];
+
+            A.push([datos.Q[0][0], datos.Q[0][1]]);
+            A.push([datos.Q[1][0], datos.Q[1][1]]);
+            B.push([-datos.c[0]]);
+            B.push([-datos.c[1]]);
+
+            for(let i=0;i<activas.length;i++){
+                A[0].push(restricciones[activas[i]].a[0]);
+                A[1].push(restricciones[activas[i]].a[1]);
+            }
+
+            for(let i=0;i<activas.length;i++){
+                let fila = [
+                    restricciones[activas[i]].a[0],
+                    restricciones[activas[i]].a[1]
+                ];
+                for(let j=0;j<activas.length;j++){
+                    fila.push(0);
+                }
+                A.push(fila);
+                B.push([restricciones[activas[i]].b]);
+            }
+
+            let sol = resolverSistema(A,B);
+
+            if(sol){
+                let p = [sol[0], sol[1]];
+                if(Number.isFinite(p[0]) && Number.isFinite(p[1]) && factible(p,restricciones)){
+                    let valorOriginal = evaluar(funcionOriginal,p[0],p[1]);
+                    candidatos.push({
+                        x:p[0],
+                        y:p[1],
+                        valor:valorOriginal,
+                        activas:activas
+                    });
+                }
+            }
+        }
+
+        const unicos = [];
+        for(const c of candidatos){
+            if(!unicos.some(u=>Math.abs(u.x-c.x)<1e-6 && Math.abs(u.y-c.y)<1e-6)){
+                unicos.push(c);
+            }
+        }
+
+        if(unicos.length === 0){
+            salida.innerHTML = `<div class="error">No se encontró punto factible u óptimo finito. Revisa las restricciones.</div>`;
+            return;
+        }
+
+        let optimo;
+
+        if(tipo === "min"){
+            optimo = unicos.reduce((a,b)=> b.valor < a.valor ? b : a);
+        }else{
+            optimo = unicos.reduce((a,b)=> b.valor > a.valor ? b : a);
+        }
+
+        let html = "";
+
+        html += `<div class="card">`;
+        html += `<div class="resultado">
+        Resultado óptimo:<br>
+        <span class="optimo">
+        x = ${optimo.x.toFixed(6)}, 
+        y = ${optimo.y.toFixed(6)}, 
+        f(x,y) = ${optimo.valor.toFixed(6)}
+        </span>
+        </div>`;
+
+        html += `<div class="paso"><b>Paso 1. Tipo de problema</b><br>`;
+        html += tipo === "min" ? "El problema es de minimización." : "El problema es de maximización.";
+        html += `</div>`;
+
+        html += `<div class="paso"><b>Paso 2. Función objetivo cuadrática</b><br>`;
+        html += `f(x,y) = ${funcionOriginal}<br><br>`;
+        html += `Forma matricial aproximada:<br>`;
+        html += `f(x,y)= 1/2 [x y] Q [x y]ᵀ + cᵀ[x y] + d<br><br>`;
+        html += `Q = [[${datos.Q[0][0].toFixed(4)}, ${datos.Q[0][1].toFixed(4)}], [${datos.Q[1][0].toFixed(4)}, ${datos.Q[1][1].toFixed(4)}]]<br>`;
+        html += `c = [${datos.c[0].toFixed(4)}, ${datos.c[1].toFixed(4)}]`;
+        html += `</div>`;
+
+        html += `<div class="paso"><b>Paso 3. Restricciones lineales</b><br>`;
+        restricciones.forEach((r,i)=>{
+            html += `Restricción ${i+1}: ${r.a[0].toFixed(4)}x + ${r.a[1].toFixed(4)}y ${r.signo} ${r.b.toFixed(4)}<br>`;
+        });
+        html += `</div>`;
+
+        html += `<div class="paso"><b>Paso 4. Verificación de región factible</b><br>`;
+        html += `Se evaluaron los puntos candidatos y solo se conservaron aquellos que cumplen todas las restricciones.`;
+        html += `</div>`;
+
+        html += `<div class="paso"><b>Paso 5. Condiciones KKT</b><br>`;
+        html += `Se aplicó el sistema:<br><br>`;
+        html += `∇f(x,y) + Aᵀλ = 0<br>`;
+        html += `A(x,y) = b para restricciones activas<br>`;
+        html += `λ ≥ 0 en restricciones tipo desigualdad activas<br><br>`;
+        html += `También se usa la matriz Hessiana Q para analizar la curvatura de la función.`;
+        html += `</div>`;
+
+        html += `<div class="paso"><b>Paso 6. Puntos candidatos evaluados</b>`;
+        html += `<table>
+        <tr><th>x</th><th>y</th><th>f(x,y)</th><th>Restricciones activas</th></tr>`;
+
+        unicos.forEach(c=>{
+            html += `<tr>
+                <td>${c.x.toFixed(6)}</td>
+                <td>${c.y.toFixed(6)}</td>
+                <td>${c.valor.toFixed(6)}</td>
+                <td>${c.activas.length ? c.activas.map(a=>a+1).join(", ") : "Ninguna"}</td>
+            </tr>`;
+        });
+
+        html += `</table></div>`;
+
+        html += `<div class="paso"><b>Paso 7. Elección del valor óptimo</b><br>`;
+        html += tipo === "min" 
+            ? `Como el problema es de minimización, se eligió el menor valor de f(x,y).`
+            : `Como el problema es de maximización, se eligió el mayor valor de f(x,y).`;
+        html += `<br><br><b class="optimo">Óptimo final: x=${optimo.x.toFixed(6)}, y=${optimo.y.toFixed(6)}, f=${optimo.valor.toFixed(6)}</b>`;
+        html += `</div>`;
+
+        html += `</div>`;
+
+        salida.innerHTML = html;
+
+    }catch(error){
+        salida.innerHTML = `<div class="error">Error: ${error}</div>`;
+    }
+}
+</script>
+
+</body>
+</html>

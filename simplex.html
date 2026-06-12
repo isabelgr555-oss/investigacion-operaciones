@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Método Simplex</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(135deg,#111,#2b2118,#102333);
+    color:#f4f1ed;
+}
+header{
+    text-align:center;
+    padding:30px;
+    background:#0d0d0d;
+    border-bottom:3px solid #8b6f47;
+}
+header h1{
+    color:#d8b57c;
+}
+main{
+    max-width:1100px;
+    margin:30px auto;
+    background:#1b1b1b;
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 0 25px #000;
+}
+label{
+    font-weight:bold;
+    color:#d8b57c;
+}
+input,select,button{
+    padding:10px;
+    margin:6px;
+    border-radius:8px;
+    border:none;
+}
+input,select{
+    background:#eee7df;
+    color:#111;
+}
+button{
+    background:#1f5f8b;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:hover{
+    background:#287db7;
+}
+.card{
+    background:#242424;
+    padding:18px;
+    border-radius:15px;
+    margin:18px 0;
+    border-left:5px solid #8b6f47;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+    background:#f4f1ed;
+    color:#111;
+}
+th{
+    background:#8b6f47;
+    color:white;
+}
+th,td{
+    border:1px solid #555;
+    padding:9px;
+    text-align:center;
+}
+.pivot{
+    background:#1f5f8b!important;
+    color:white;
+    font-weight:bold;
+}
+.result{
+    background:#102333;
+    border-left:5px solid #1f5f8b;
+    padding:20px;
+    border-radius:15px;
+    margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Método Simplex</h1>
+<p>Maximización y minimización paso a paso</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Datos del problema</h2>
+
+<label>Tipo:</label>
+<select id="tipo">
+<option value="max">Maximizar</option>
+<option value="min">Minimizar</option>
+</select>
+
+<br>
+
+<label>Número de variables:</label>
+<input type="number" id="numVariables" value="2" min="2">
+
+<label>Número de restricciones:</label>
+<input type="number" id="numRestricciones" value="2" min="1">
+
+<button onclick="crearFormulario()">Crear formulario</button>
+</div>
+
+<div id="formulario"></div>
+<div id="salida"></div>
+
+</main>
+
+<script>
+function crearFormulario(){
+    let n = parseInt(document.getElementById("numVariables").value);
+    let m = parseInt(document.getElementById("numRestricciones").value);
+
+    let html = `<div class="card">
+    <h2>Función objetivo Z</h2>`;
+
+    for(let i=0;i<n;i++){
+        html += `<input type="number" id="z${i}" placeholder="x${i+1}" step="any"> x${i+1}`;
+    }
+
+    html += `</div><div class="card"><h2>Restricciones</h2>`;
+
+    for(let r=0;r<m;r++){
+        html += `<div>`;
+        for(let c=0;c<n;c++){
+            html += `<input type="number" id="a${r}_${c}" placeholder="x${c+1}" step="any"> x${c+1}`;
+        }
+
+        html += `<select id="signo${r}">
+                    <option value="<=">≤</option>
+                    <option value=">=">≥</option>
+                 </select>
+                 <input type="number" id="b${r}" placeholder="Resultado" step="any">
+                 </div>`;
+    }
+
+    html += `<br><button onclick="resolverSimplex()">Resolver Simplex</button></div>`;
+
+    document.getElementById("formulario").innerHTML = html;
+    document.getElementById("salida").innerHTML = "";
+}
+
+function resolverSimplex(){
+    let tipo = document.getElementById("tipo").value;
+    let n = parseInt(document.getElementById("numVariables").value);
+    let m = parseInt(document.getElementById("numRestricciones").value);
+    let M = 1000000;
+
+    let zOriginal = [];
+    for(let i=0;i<n;i++){
+        zOriginal.push(parseFloat(document.getElementById(`z${i}`).value) || 0);
+    }
+
+    let restricciones = [];
+
+    for(let r=0;r<m;r++){
+        let fila = [];
+        for(let c=0;c<n;c++){
+            fila.push(parseFloat(document.getElementById(`a${r}_${c}`).value) || 0);
+        }
+
+        restricciones.push({
+            coef:fila,
+            signo:document.getElementById(`signo${r}`).value,
+            b:parseFloat(document.getElementById(`b${r}`).value) || 0
+        });
+    }
+
+    let nombres = [];
+    for(let i=0;i<n;i++){
+        nombres.push("x"+(i+1));
+    }
+
+    let base = [];
+    restricciones.forEach((res,i)=>{
+        if(res.signo === "<="){
+            nombres.push("s"+(i+1));
+            base.push("s"+(i+1));
+        }else{
+            nombres.push("e"+(i+1));
+            nombres.push("a"+(i+1));
+            base.push("a"+(i+1));
+        }
+    });
+
+    let totalVars = nombres.length;
+    let tabla = [];
+    let extraIndex = n;
+
+    restricciones.forEach((res,i)=>{
+        let fila = new Array(totalVars).fill(0);
+
+        for(let j=0;j<n;j++){
+            fila[j] = res.coef[j];
+        }
+
+        if(res.signo === "<="){
+            fila[extraIndex] = 1;
+            extraIndex++;
+        }else{
+            fila[extraIndex] = -1;
+            extraIndex++;
+            fila[extraIndex] = 1;
+            extraIndex++;
+        }
+
+        fila.push(res.b);
+        tabla.push(fila);
+    });
+
+    let z = new Array(totalVars).fill(0);
+
+    for(let i=0;i<n;i++){
+        z[i] = tipo === "max" ? -zOriginal[i] : zOriginal[i];
+    }
+
+    nombres.forEach((nombre,i)=>{
+        if(nombre.startsWith("a")){
+            z[i] = M;
+        }
+    });
+
+    tabla.forEach((fila,i)=>{
+        let varBase = base[i];
+        let indexBase = nombres.indexOf(varBase);
+
+        if(varBase.startsWith("a")){
+            for(let j=0;j<fila.length;j++){
+                z[j] -= M * fila[j];
+            }
+        }
+    });
+
+    tabla.push(z);
+
+    let pasos = [];
+    pasos.push({
+        titulo:"Tabla inicial",
+        tabla:copiar(tabla),
+        base:[...base],
+        pivote:null
+    });
+
+    let iteracion = 1;
+
+    while(true){
+        let filaZ = tabla[tabla.length-1];
+        let colPivote = -1;
+        let menor = 0;
+
+        for(let j=0;j<totalVars;j++){
+            if(filaZ[j] < menor){
+                menor = filaZ[j];
+                colPivote = j;
+            }
+        }
+
+        if(colPivote === -1){
+            break;
+        }
+
+        let filaPivote = -1;
+        let menorRazon = Infinity;
+
+        for(let i=0;i<m;i++){
+            let valor = tabla[i][colPivote];
+
+            if(valor > 0){
+                let razon = tabla[i][totalVars] / valor;
+
+                if(razon < menorRazon){
+                    menorRazon = razon;
+                    filaPivote = i;
+                }
+            }
+        }
+
+        if(filaPivote === -1){
+            document.getElementById("salida").innerHTML =
+            `<div class="result"><h2>El problema no tiene solución acotada.</h2></div>`;
+            return;
+        }
+
+        let pivote = tabla[filaPivote][colPivote];
+
+        for(let j=0;j<=totalVars;j++){
+            tabla[filaPivote][j] /= pivote;
+        }
+
+        for(let i=0;i<=m;i++){
+            if(i !== filaPivote){
+                let factor = tabla[i][colPivote];
+
+                for(let j=0;j<=totalVars;j++){
+                    tabla[i][j] -= factor * tabla[filaPivote][j];
+                }
+            }
+        }
+
+        base[filaPivote] = nombres[colPivote];
+
+        pasos.push({
+            titulo:"Iteración "+iteracion,
+            tabla:copiar(tabla),
+            base:[...base],
+            pivote:{fila:filaPivote,columna:colPivote}
+        });
+
+        iteracion++;
+
+        if(iteracion > 50){
+            break;
+        }
+    }
+
+    mostrarResultado(pasos,nombres,base,tabla,tipo,n,totalVars,zOriginal);
+}
+
+function copiar(tabla){
+    return tabla.map(fila => fila.map(x => x));
+}
+
+function mostrarTabla(paso,nombres){
+    let html = `<h3>${paso.titulo}</h3>`;
+    html += `<table><tr><th>Base</th>`;
+
+    nombres.forEach(n=>{
+        html += `<th>${n}</th>`;
+    });
+
+    html += `<th>Resultado</th></tr>`;
+
+    for(let i=0;i<passoLength(paso);i++){
+        html += `<tr>`;
+        html += `<th>${i === passoLength(paso)-1 ? "Z" : paso.base[i]}</th>`;
+
+        for(let j=0;j<paso.tabla[i].length;j++){
+            let clase = "";
+
+            if(paso.pivote && paso.pivote.fila === i && paso.pivote.columna === j){
+                clase = "pivot";
+            }
+
+            html += `<td class="${clase}">${redondear(paso.tabla[i][j])}</td>`;
+        }
+
+        html += `</tr>`;
+    }
+
+    html += `</table>`;
+    return html;
+}
+
+function passoLength(paso){
+    return paso.tabla.length;
+}
+
+function mostrarResultado(pasos,nombres,base,tabla,tipo,n,totalVars,zOriginal){
+    let html = "";
+
+    html += `<div class="card">
+    <h2>Procedimiento Simplex</h2>
+    <p>
+    Primero se plantea la función objetivo, después las restricciones,
+    luego se agregan variables de holgura, exceso o artificiales.
+    Finalmente se construyen las tablas simplex hasta encontrar la solución óptima.
+    </p>
+    </div>`;
+
+    pasos.forEach(paso=>{
+        html += `<div class="card">${mostrarTabla(paso,nombres)}</div>`;
+    });
+
+    let valores = {};
+    nombres.forEach(nombre=>{
+        valores[nombre] = 0;
+    });
+
+    for(let i=0;i<base.length;i++){
+        valores[base[i]] = tabla[i][totalVars];
+    }
+
+    let zFinal = 0;
+    let sustitucion = "Z = ";
+    let operaciones = "";
+
+    for(let i=0;i<n;i++){
+        let coef = zOriginal[i];
+        let valor = valores["x"+(i+1)] || 0;
+
+        zFinal += coef * valor;
+
+        sustitucion += `(${coef})(${redondear(valor)})`;
+        operaciones += `${redondear(coef * valor)}`;
+
+        if(i < n-1){
+            sustitucion += " + ";
+            operaciones += " + ";
+        }
+    }
+
+    html += `<div class="result">
+    <h2>Solución óptima</h2>`;
+
+    for(let i=0;i<n;i++){
+        html += `<p><b>x${i+1}</b> = ${redondear(valores["x"+(i+1)] || 0)}</p>`;
+    }
+
+    html += `
+    <hr>
+    <h3>Sustitución en la función objetivo</h3>
+    <p>${sustitucion}</p>
+
+    <h3>Multiplicaciones</h3>
+    <p>${operaciones}</p>
+
+    <h2>Valor ${tipo === "max" ? "máximo" : "mínimo"} de Z = ${redondear(zFinal)}</h2>
+    </div>`;
+
+    document.getElementById("salida").innerHTML = html;
+}
+
+function redondear(num){
+    if(Math.abs(num) < 0.000001){
+        num = 0;
+    }
+    return Number(num.toFixed(4));
+}
+
+crearFormulario();
+</script>
+
+</body>
+</html>
